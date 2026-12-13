@@ -114,32 +114,26 @@ PCB_OPTIONS = {
     "6L_1oz": {
         "label":    "6L 1oz/0.5oz",
         "oz_outer": 1.0, "oz_inner": 0.5, "layers": 6,
-        "notes":    "",
     },
     "6L_2oz_1oz": {
         "label":    "6L 2oz/1oz (both boards)",
         "oz_outer": 2.0, "oz_inner": 1.0, "layers": 6,
-        "notes":    "",
     },
     "6L_2oz": {
         "label":    "6L 2oz/2oz",
         "oz_outer": 2.0, "oz_inner": 2.0, "layers": 6,
-        "notes":    "",
     },
     "4L_2oz": {
         "label":    "4L 2oz/2oz",
         "oz_outer": 2.0, "oz_inner": 2.0, "layers": 4,
-        "notes":    "",
     },
     "6L_3oz": {
         "label":    "6L 3oz/1oz",
         "oz_outer": 3.0, "oz_inner": 1.0, "layers": 6,
-        "notes":    "common on commercial 35 A ESCs",
     },
     "6L_4oz": {
         "label":    "6L 4oz/2oz (heavy Cu)",
         "oz_outer": 4.0, "oz_inner": 2.0, "layers": 6,
-        "notes":    "",
     },
 }
 
@@ -191,6 +185,8 @@ def calc_losses(i: float, v_bus: float, duty: float, f_pwm: float,
     """One phase pair per active channel, with one shared input shunt."""
     if not all(math.isfinite(x) and x > 0 for x in (i, v_bus, f_pwm)):
         raise ValueError("current, voltage and PWM frequency must be finite and positive")
+    if n_active not in range(1, 5):
+        raise ValueError("the board has one to four active channels")
     if not 0 < duty < 1:
         raise ValueError("this switching model requires a duty between 0 and 100 percent, exclusive")
     # LMR54406 p7: 98% typical maximum switch duty. This ideal screen
@@ -400,10 +396,10 @@ def compare_pcb_options(profile_key: str, i: float, v_bus: float, duty: float,
     print(f"  {n_active} channels. Board temperatures at 25°C ambient in strong airflow.")
     print("=" * 78)
     print(f"  {'Option':<32s} {'R_cu (mΩ)':>9s} {'Board':>7s} {'Temp':>7s} "
-          f"{'t→150°C':>8s} {'Notes'}")
+          f"{'t→150°C':>8s}")
     print(f"  {'-'*76}")
 
-    for opt_key, opt in PCB_OPTIONS.items():
+    for opt in PCB_OPTIONS.values():
         r_cu = copper_resistance_scaled(p["r_copper"], p["oz_outer"], opt["oz_outer"])
         losses = calc_losses(i, v_bus, duty, f_pwm, comp_pwm, dead_time, p, n_active,
                              r_copper_override=r_cu)
@@ -416,7 +412,7 @@ def compare_pcb_options(profile_key: str, i: float, v_bus: float, duty: float,
         t_str = "—" if math.isinf(t_max) else f"{t_max:.1f}s"
 
         print(f"  {opt['label']:<32s} {r_cu*1e3:9.1f} {p_board:6.2f}W {board_temp(temp):>7s} "
-              f"{t_str:>8s} {opt['notes']}")
+              f"{t_str:>8s}")
 
     print()
 
@@ -445,11 +441,12 @@ examples:
     parser.add_argument("--comp-pwm", action="store_true")
     parser.add_argument("-n", "--num-active", type=int, choices=range(1, 5), default=4,
                         help="number of equally loaded motor channels")
-    parser.add_argument("--sweep", type=str, default=None)
-    parser.add_argument("--compare", action="store_true",
-                        help="compare 20x20 vs 30x30 side by side")
-    parser.add_argument("--pcb-options", action="store_true",
-                        help="compare PCB stackup options")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sweep", type=str, default=None)
+    mode.add_argument("--compare", action="store_true",
+                      help="compare the 20x20 and 30x30 boards")
+    mode.add_argument("--pcb-options", action="store_true",
+                      help="compare PCB stackup options")
 
     args = parser.parse_args()
     duty = args.duty / 100.0

@@ -20,7 +20,6 @@ standard 8-pin connector.
 
 | | |
 |---|---|
-| Continuous | 40 A / channel |
 | Firmware | AM32 |
 | ESC protocol | DShot, bidirectional |
 | Telemetry | Extended DShot |
@@ -36,8 +35,8 @@ standard 8-pin connector.
 
 **2S limit.** The [NSG2065Q data sheet](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/NSG2065Q.pdf#page=5)
 recommends 8–20 V at VCC. The [step-down regulator](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/LMR54406.pdf)
-cannot supply 8 V from a 6 V battery. The 2S marking alone does not establish
-operation over the full discharge range.
+cannot supply 8 V from a 6 V battery. Operation across the full 2S discharge
+range is unverified.
 
 Technical write-up, part list and layout constraints: [AGENTS.md](AGENTS.md).
 
