@@ -17,6 +17,8 @@ The model cannot establish junction temperature, current rating or safe run time
 
 import argparse
 import math
+from contextlib import redirect_stdout
+from io import StringIO
 
 # ═══════════════════════════════════════════════════════════════
 #  MOSFET data and board assumptions
@@ -45,7 +47,8 @@ PROFILES = {
         "tj_max":       150.0,      # C  (p1)
         # Board (hardware/4in1-mini.kicad_pcb)
         "board_mm":     20,         # mm mounting pattern
-        "board_area":   900.0,      # mm2 board outline polygon (31.3 x 33.1 mm bounding box)
+        "board_area":   900.0,      # mm² gross outline area
+        "max_pack":     25.2,       # V, 6S LiPo
         "r_copper":     1.6e-3,     # Ohm per phase: the earlier 3.2 mOhm estimate for 1 oz / 0.5 oz,
                                     # halved for 2 oz / 1 oz; an estimate, not measured
         "r_shunt":      0.2e-3,     # Ohm Rsense2
@@ -74,7 +77,8 @@ PROFILES = {
         "tj_max":       150.0,      # °C
         # OpenESC-30x30/hardware/4in1.kicad_pcb
         "board_mm":     30.5,       # mm mounting pattern
-        "board_area":   1611.0,     # mm² outline polygon
+        "board_area":   1611.0,     # mm² gross outline area
+        "max_pack":     33.6,       # V, 8S LiPo
         "r_copper":     2.0e-3,     # Ω per phase, unmeasured estimate
         "r_shunt":      0.1e-3,     # Ω Rsense1 and Rsense2 in parallel
         "layers":       6,
@@ -85,7 +89,8 @@ PROFILES = {
 
 # ─── NSG2065Q gate driver (shared) ───
 GATE_DRIVER = {
-    "dead_time_typ":  200e-9,   # s  hardware dead time (100-300ns, p6)
+    "min_pulse":      1e-6,     # s  NSG2065Q input pulse, p5 §8.5 note 2
+    "dead_time_typ":  200e-9,   # s  p6, 15 V and 1 nF test conditions
     "dead_time_min":  100e-9,
     "dead_time_max":  300e-9,
     "io_source":      1.2,      # A
@@ -96,10 +101,10 @@ GATE_DRIVER = {
 # h = convective heat transfer coefficient (W/m²·K)
 # θ_board = 1 / (h × A_both_sides)
 THERMAL_SCENARIOS = {
-    "still":        {"h": 15,   "label": "Still air (bench)"},
-    "light_flow":   {"h": 50,   "label": "Light prop wash (~3m/s)"},
-    "strong_flow":  {"h": 100,  "label": "Strong prop wash (~8m/s)"},
-    "direct_blast": {"h": 150,  "label": "Direct motor blast (>10m/s)"},
+    "still":        {"h": 15,   "label": "Still air"},
+    "light_flow":   {"h": 50,   "label": "Light flow"},
+    "strong_flow":  {"h": 100,  "label": "Strong flow"},
+    "direct_blast": {"h": 150,  "label": "Direct flow"},
 }
 
 # ─── PCB stackup options for thermal comparison ───
@@ -149,7 +154,7 @@ def board_thermal_mass(area_mm2: float, layers: int, oz_outer: float, oz_inner: 
                        board_thickness_mm: float = 1.6) -> float:
     """Board thermal capacitance in J/K.
 
-    Accounts for FR-4 substrate and copper layers.
+    Gross outline with solid copper layers. Ignores drilling and components.
     FR-4: ρ=1.85 g/cm³, cp=1.1 J/(g·K)
     Cu:   ρ=8.96 g/cm³, cp=0.385 J/(g·K)
     """
@@ -184,6 +189,28 @@ def calc_losses(i: float, v_bus: float, duty: float, f_pwm: float,
                 comp_pwm: bool, dead_time: float, p: dict, n_active: int,
                 r_copper_override: float = None) -> dict:
     """One phase pair per active channel, with one shared input shunt."""
+    if not all(math.isfinite(x) and x > 0 for x in (i, v_bus, f_pwm)):
+        raise ValueError("current, voltage and PWM frequency must be finite and positive")
+    if not 0 < duty < 1:
+        raise ValueError("this switching model requires a duty between 0 and 100 percent, exclusive")
+    # LMR54406 p7: 98% typical maximum switch duty. This ideal screen
+    # cannot establish the actual dropout voltage of an assembled board.
+    if v_bus * 0.98 < p["vgs"]:
+        raise ValueError("the assumed 10 V drive exceeds the model's ideal 98% step-down output")
+    if v_bus > p["max_pack"]:
+        raise ValueError(f"{p['name'].split()[0]} profile covers packs up to {p['max_pack']:g} V")
+    if not GATE_DRIVER["dead_time_min"] <= dead_time <= GATE_DRIVER["dead_time_max"]:
+        raise ValueError("enter NSG2065Q dead time in seconds (100e-9 to 300e-9)")
+
+    # Use the model's switching windows as proxies for logic pulses.
+    # Firmware timing and measured HIN/LIN widths are unavailable here.
+    off = 1.0 - duty
+    dead = 2.0 * dead_time * f_pwm if comp_pwm else 0.0
+    window = min(duty, off - dead)
+    minimum = GATE_DRIVER["min_pulse"] * f_pwm
+    if window < minimum and not math.isclose(window, minimum, rel_tol=1e-12):
+        raise ValueError("model uses on and off windows as pulse estimates and needs at least 1 µs each")
+
     rds = p["rds_on"] * p["rds_tempco"]  # hot Rds(on)
     vf = p["vf_body_hot"]
     r_cu = p["r_copper"] if r_copper_override is None else r_copper_override
@@ -192,8 +219,6 @@ def calc_losses(i: float, v_bus: float, duty: float, f_pwm: float,
     p_cond_hs = i**2 * rds * duty
     # Duty is the HS on-time fraction. In complementary mode the two
     # dead times occupy part of the LS on-time.
-    off = 1.0 - duty
-    dead = min(off, 2.0 * dead_time * f_pwm) if comp_pwm else 0.0
     p_cond_ls = i**2 * rds * (off - dead) if comp_pwm else 0.0
     p_body = 0.0 if comp_pwm else vf * i * off
     p_dead = vf * i * dead
@@ -208,7 +233,7 @@ def calc_losses(i: float, v_bus: float, duty: float, f_pwm: float,
     p_rr = p["qrr"] * v_bus * f_pwm
 
     # HS and optional synchronous LS switch at PWM, return FET at ~200 Hz.
-    pwm_gates = 2 if comp_pwm and off > dead else 1
+    pwm_gates = 2 if comp_pwm else 1
     p_gate = p["qg_at_10v"] * p["vgs"] * (pwm_gates * f_pwm + 200)
 
     # Copper (both phase traces in the current path)
@@ -222,6 +247,9 @@ def calc_losses(i: float, v_bus: float, duty: float, f_pwm: float,
     p_fet = p_cond_hs + p_cond_ls + p_body + p_cond_low + p_switch + p_dead + p_rr + p_gate
     p_channel = p_fet + p_copper
     p_board = n_active * p_channel + p_shunt
+    if p_board >= v_bus * i_bus:
+        raise ValueError(f"{p['name'].split()[0]} at {i:g} A and {r_cu*1e3:g} mΩ/phase: "
+                         "loss reaches or exceeds input power in the motoring model")
 
     return {
         "p_cond_hs": p_cond_hs, "p_cond_ls": p_cond_ls, "p_body": p_body,
@@ -246,6 +274,13 @@ def board_time_to_temp(p_board: float, theta_ba: float, c_th: float,
         return float('inf')
     tau = c_th * theta_ba
     return -tau * math.log(1.0 - dt_max / dt_ss)
+
+
+def board_temp(degrees: float) -> str:
+    """Avoid extrapolating fixed loss coefficients far beyond their range."""
+    if 149.5 <= degrees < 150:
+        return "<150°C"
+    return ">150°C" if degrees > 150 else f"{degrees:.0f}°C"
 
 
 def print_full_report(profile_key: str, i: float, v_bus: float, duty: float,
@@ -299,13 +334,14 @@ def print_full_report(profile_key: str, i: float, v_bus: float, duty: float,
 
     print(f"\n  Steady-state board temperatures ({area:.0f}mm², {p['layers']}L "
           f"{p['oz_outer']:.0f}oz/{p['oz_inner']}oz):")
-    print(f"  {'Scenario':<28s} {'θ':>6s}  {'ΔT':>6s}  {'@25°C':>7s}  {'@40°C':>7s}")
+    print(f"  {'Scenario':<18s} {'h (W/m²K)':>10s} {'θ':>7s}  {'@25°C':>7s}  {'@40°C':>7s}")
     print(f"  {'-'*62}")
 
     for key, sc in THERMAL_SCENARIOS.items():
         theta = board_theta(area, sc["h"])
         dt = p_board * theta
-        print(f"  {sc['label']:<28s} {theta:5.1f}°/W  +{dt:4.0f}°C  {25+dt:6.0f}°C  {40+dt:6.0f}°C")
+        print(f"  {sc['label']:<18s} {sc['h']:10g} {theta:5.1f}°/W "
+              f"{board_temp(25+dt):>7s}  {board_temp(40+dt):>7s}")
 
     # ─── Transient thermal ───
     print("\n  Board temperature from 25°C ambient:")
@@ -318,7 +354,7 @@ def print_full_report(profile_key: str, i: float, v_bus: float, duty: float,
         tau = c_th * theta
         t_max = board_time_to_temp(p_board, theta, c_th, 150, 25)
         if t_max == float('inf'):
-            t_str = "∞"
+            t_str = "—"
         elif t_max < 1:
             t_str = f"{t_max*1000:.0f} ms"
         else:
@@ -349,9 +385,9 @@ def sweep(profile_key: str, currents: list, v_bus: float, duty: float,
         p_board = losses["p_board"]
         temp = 25 + p_board * theta
         t_max = board_time_to_temp(p_board, theta, c_th, 150, 25)
-        t_str = "∞" if math.isinf(t_max) else f"{t_max:.1f}s"
+        t_str = "—" if math.isinf(t_max) else f"{t_max:.1f}s"
         print(f"  {current:5g}A  {losses['p_channel']:6.2f}W  {losses['p_shunt']:6.2f}W  "
-              f"{p_board:6.2f}W  {temp:5.0f}°C  {t_str:>8s}")
+              f"{p_board:6.2f}W  {board_temp(temp):>7s}  {t_str:>8s}")
 
 
 def compare_pcb_options(profile_key: str, i: float, v_bus: float, duty: float,
@@ -377,9 +413,9 @@ def compare_pcb_options(profile_key: str, i: float, v_bus: float, duty: float,
         theta = board_theta(area, THERMAL_SCENARIOS["strong_flow"]["h"])
         temp = 25 + p_board * theta
         t_max = board_time_to_temp(p_board, theta, c_th, 150, 25)
-        t_str = "∞" if t_max == float('inf') else f"{t_max:.1f}s"
+        t_str = "—" if math.isinf(t_max) else f"{t_max:.1f}s"
 
-        print(f"  {opt['label']:<32s} {r_cu*1e3:9.1f} {p_board:6.2f}W {temp:5.0f}°C "
+        print(f"  {opt['label']:<32s} {r_cu*1e3:9.1f} {p_board:6.2f}W {board_temp(temp):>7s} "
               f"{t_str:>8s} {opt['notes']}")
 
     print()
@@ -404,7 +440,8 @@ examples:
     parser.add_argument("-d", "--duty", type=float, default=80.0,
                         help="high-side on-time as a percentage (0 < duty < 100)")
     parser.add_argument("-f", "--pwm-freq", type=float, default=24000)
-    parser.add_argument("--dead-time", type=float, default=200e-9)
+    parser.add_argument("--dead-time", type=float, default=GATE_DRIVER["dead_time_typ"],
+                        help="seconds per edge, 100e-9 to 300e-9 (NSG2065Q at 15 V and 1 nF, default 200e-9)")
     parser.add_argument("--comp-pwm", action="store_true")
     parser.add_argument("-n", "--num-active", type=int, choices=range(1, 5), default=4,
                         help="number of equally loaded motor channels")
@@ -417,20 +454,30 @@ examples:
     args = parser.parse_args()
     duty = args.duty / 100.0
 
-    if not 0 < duty < 1:
-        parser.error("this switching model requires a duty between 0 and 100 percent, exclusive")
-    if not all(math.isfinite(x) and x > 0 for x in (args.current, args.voltage, args.pwm_freq)):
-        parser.error("current, voltage and PWM frequency must be finite and positive")
-    if not math.isfinite(args.dead_time) or args.dead_time < 0:
-        parser.error("dead time must be finite and nonnegative")
+    if args.sweep is not None:
+        try:
+            args.sweep = [float(x) for x in args.sweep.split(",")]
+        except ValueError:
+            parser.error("sweep currents must be comma-separated numbers")
 
-    if args.voltage <= 10:
-        parser.error("input too low for the model's assumed 10 V step-down supply")
+    try:
+        # A late invalid row must not leave a partial table on stdout.
+        with redirect_stdout(StringIO()) as output:
+            report(args, duty)
+    except ValueError as exc:
+        parser.error(str(exc))
+    except OverflowError:
+        parser.error("input exceeds the numerical range of the model")
+    print(output.getvalue(), end="")
 
+
+def report(args, duty):
     print("Uniform board model with 10 V gate drive. Shunt loss excludes ripple.")
     print("These estimates cannot establish junction temperature or safe operating limits.")
+    print("A dash means the board model never reaches 150°C at constant loss.")
 
     if args.compare:
+        print("Diode inputs differ. 20x20 uses a 1.2 V cold maximum, 30x30 a 0.6 V estimate.")
         for key in PROFILES:
             sweep(key, [5, 10, 15, 20, 25, 30, 35, 40, 50], args.voltage, duty,
                   args.pwm_freq, args.comp_pwm, args.dead_time, args.num_active)
@@ -438,13 +485,7 @@ examples:
         compare_pcb_options(args.profile, args.current, args.voltage, duty,
                             args.pwm_freq, args.comp_pwm, args.dead_time, args.num_active)
     elif args.sweep is not None:
-        try:
-            currents = [float(x) for x in args.sweep.split(",")]
-        except ValueError:
-            parser.error("sweep currents must be comma-separated numbers")
-        if not all(math.isfinite(x) and x > 0 for x in currents):
-            parser.error("sweep currents must be finite and positive")
-        sweep(args.profile, currents, args.voltage, duty, args.pwm_freq,
+        sweep(args.profile, args.sweep, args.voltage, duty, args.pwm_freq,
               args.comp_pwm, args.dead_time, args.num_active)
     else:
         print_full_report(args.profile, args.current, args.voltage, duty,

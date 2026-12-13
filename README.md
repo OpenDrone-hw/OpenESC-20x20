@@ -34,10 +34,10 @@ standard 8-pin connector.
 | Dimensions | 31.2 x 33.0 mm |
 | PCB | 6 layers, 1.6 mm nominal, 2 oz outer and 1 oz inner copper |
 
-**2S limit.** The [NSG2065Q gate drivers](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/NSG2065Q.pdf#page=5)
-specify 8–20 V at VCC. The [step-down regulator](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/LMR54406.pdf)
-cannot supply 8 V from a 6 V battery. The 2S marking therefore does not cover
-the full discharge range.
+**2S limit.** The [NSG2065Q data sheet](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/NSG2065Q.pdf#page=5)
+recommends 8–20 V at VCC. The [step-down regulator](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/LMR54406.pdf)
+cannot supply 8 V from a 6 V battery. The 2S marking alone does not establish
+operation over the full discharge range.
 
 Technical write-up, part list and layout constraints: [AGENTS.md](AGENTS.md).
 

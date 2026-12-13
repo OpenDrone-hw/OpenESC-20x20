@@ -25,8 +25,8 @@ Battery + (/CSA+) ─► 0.2mOhm shunt ─► +BATT
                                       └─► TLV76733DRVR ─► +3V3 ─► 4x MCU, INA186
 ```
 
-U13 steps down to a nominal 10 V. The NSG2065Q specifies 8–20 V at pin 4
-(VCC). See the [2S limit](README.md#specifications).
+U13 steps down to a nominal 10 V. The recommended NSG2065Q supply range
+is 8–20 V at pin 4 (VCC). See the [2S limit](README.md#specifications).
 
 ## Key parts
 
