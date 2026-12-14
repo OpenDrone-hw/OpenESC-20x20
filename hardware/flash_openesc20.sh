@@ -113,16 +113,16 @@ reset halt
 flash erase_sector 0 0 4
 
 echo ">>> Programming bootloader (hex, 0x08000000)..."
-flash write_image erase __BOOTLOADER__
+flash write_image erase {__BOOTLOADER__}
 
 echo ">>> Verifying bootloader..."
-verify_image __BOOTLOADER__
+verify_image {__BOOTLOADER__}
 
 echo ">>> Programming firmware (hex, 0x08001000)..."
-flash write_image erase __FIRMWARE__
+flash write_image erase {__FIRMWARE__}
 
 echo ">>> Verifying firmware..."
-verify_image __FIRMWARE__
+verify_image {__FIRMWARE__}
 
 echo ">>> ALL DONE"
 exit
