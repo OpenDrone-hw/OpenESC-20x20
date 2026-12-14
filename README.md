@@ -25,6 +25,7 @@ standard 8-pin connector.
 | ESC protocol | DShot, bidirectional |
 | Telemetry | Extended DShot |
 | Input | 2-6S LiPo (6.0-25.2 V) |
+| Bulk capacitor | Required: solder the included 470 µF 35 V low-ESR capacitor across the battery pads, with short leads |
 | BEC | None |
 | MCU | One per motor |
 | MOSFETs | 6 per motor |
