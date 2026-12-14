@@ -350,7 +350,7 @@ def print_full_report(profile_key: str, i: float, v_bus: float, duty: float,
         tau = c_th * theta
         t_max = board_time_to_temp(p_board, theta, c_th, 150, 25)
         if t_max == float('inf'):
-            t_str = "—"
+            t_str = "-"
         elif t_max < 1:
             t_str = f"{t_max*1000:.0f} ms"
         else:
@@ -381,7 +381,7 @@ def sweep(profile_key: str, currents: list, v_bus: float, duty: float,
         p_board = losses["p_board"]
         temp = 25 + p_board * theta
         t_max = board_time_to_temp(p_board, theta, c_th, 150, 25)
-        t_str = "—" if math.isinf(t_max) else f"{t_max:.1f}s"
+        t_str = "-" if math.isinf(t_max) else f"{t_max:.1f}s"
         print(f"  {current:5g}A  {losses['p_channel']:6.2f}W  {losses['p_shunt']:6.2f}W  "
               f"{p_board:6.2f}W  {board_temp(temp):>7s}  {t_str:>8s}")
 
@@ -409,7 +409,7 @@ def compare_pcb_options(profile_key: str, i: float, v_bus: float, duty: float,
         theta = board_theta(area, THERMAL_SCENARIOS["strong_flow"]["h"])
         temp = 25 + p_board * theta
         t_max = board_time_to_temp(p_board, theta, c_th, 150, 25)
-        t_str = "—" if math.isinf(t_max) else f"{t_max:.1f}s"
+        t_str = "-" if math.isinf(t_max) else f"{t_max:.1f}s"
 
         print(f"  {opt['label']:<32s} {r_cu*1e3:9.1f} {p_board:6.2f}W {board_temp(temp):>7s} "
               f"{t_str:>8s}")

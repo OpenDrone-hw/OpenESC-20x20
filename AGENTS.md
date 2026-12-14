@@ -19,7 +19,7 @@ uses two shunts in parallel and reads twice the current at half the sensitivity.
 ## Power
 
 ```
-Battery + (/CSA+) ─► 0.2mOhm shunt ─► +BATT
+Battery + (/CSA+, marked 2-6S) ─► 0.2mOhm shunt ─► +BATT
 +BATT ─┬─► MOSFET drains, motor phases
        └─► LMR54406DBVR buck ─► +10V ─┬─► 4x gate driver
                                       └─► TLV76733DRVR ─► +3V3 ─► 4x MCU, INA186
@@ -71,11 +71,11 @@ update-from-schematic without checking what it would delete.
 
 ## Firmware
 
-[AM32](https://github.com/am32-firmware/AM32), target `OPENESC_20`. The AM32
-bootloader is loaded first with an ST-LINK, then the firmware;
-`hardware/flash_openesc20.sh` does both on the pogo-pin jig and names the
-bootloader and firmware files it expects in its header (set `AM32_UNLOCKER_DIR`
-and `AM32_DIR` first). Configuration is in-browser at [am32.ca](https://am32.ca).
+[AM32](https://github.com/am32-firmware/AM32), target `OPENESC_20_F421`. The AM32
+bootloader (F421 PB4) is loaded first with an ST-LINK, then the firmware;
+`hardware/flash_openesc20.sh` does both on the pogo-pin jig. It downloads the
+pinned upstream release hex files named in its header (set `AM32_UNLOCKER_DIR`
+first). Configuration is in-browser at [am32.ca](https://am32.ca).
 Works with Betaflight and any other DShot-capable flight controller.
 
 ## Repo
@@ -117,7 +117,7 @@ The [Board rules](#board-rules) at the end of this file apply, a CI-checked copy
 | Rev3.3 | 2026-08-25 | Export OpenESC-20x20-rev3.3. Silkscreen rebranded OpenDrone -> incutec for export restriction reasons on flagging anything containing 'Drone'. |
 | Rev3.2 | 2026-08-22 | Export OpenESC-20x20-rev3.2. Matched input network at the current-sense amplifier (R91/R92 1k, C52/C54 100n 50V, C51 1u) against the high-side common-mode feedthrough. |
 | Rev3.1 | 2026-08-14 | Export `20x20_ESC_Rev3.1`. Bulk bank: 22 x 10 uF 1206 on +BATT/GND, 21 of them PCB-only (19 CL refs absent from the schematic, CL50/CL51 doubled). Board setup moved to the line standard. |
-| Rev3 | 2026-08-11 | Removed input clamp diodes D1-D3. |
+| Rev3 | 2026-08-11 | Removed input TVS diodes D1 and D2 (SMF24A-T13). Their 24 V standoff was below the 25.2 V of a full 6S pack. The 30 V MOSFET limit left little room for clamping. |
 | Rev2-20x20 | 2026-06-05 | Validated build. |
 | V2 | 2026-05-04 | Export `V2`. |
 | V1 | 2026-03-18 | Export `V1`. A variant export `V1_nextpcb` preceded it on 2026-03-14. |

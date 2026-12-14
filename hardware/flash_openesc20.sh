@@ -2,11 +2,14 @@
 # flash_openesc20.sh: Production flash script for OpenESC-20x20 (AT32F421G8U7)
 # Flashes bootloader + AM32 firmware via ST-LINK V2 pogo-pin jig
 #
-# Required environment variables (no defaults, set both before running):
+# Flashes the upstream release builds, the same files a customer gets:
+#   firmware   AM32 release, target OPENESC_20_F421 (github.com/am32-firmware/AM32)
+#   bootloader AM32-bootloader release, F421 PB4 (github.com/am32-firmware/AM32-bootloader)
+# Both are downloaded once into hardware/production/firmware-cache/ (not committed).
+#
+# Required environment variable:
 #   AM32_UNLOCKER_DIR  Path to an AM32-unlocker checkout (provides the bundled
-#                      openocd, ST-LINK probe config, and AM32 bootloader binaries)
-#   AM32_DIR           Path to an AM32 firmware checkout with the OpenESC_20
-#                      target built (obj/AM32_OPENESC_20_F421_*.bin)
+#                      openocd and the ST-LINK probe config)
 set -euo pipefail
 
 # ─── Paths ───────────────────────────────────────────────────────────────────
@@ -17,8 +20,17 @@ OPENOCD="${UNLOCKER_DIR}/tools/macos/openocd/bin/openocd"
 OPENOCD_SCRIPTS="${UNLOCKER_DIR}/tools/macos/openocd/share/openocd/scripts"
 PROBE_CFG="${UNLOCKER_DIR}/probes/stlink.cfg"
 
-BOOTLOADER="${UNLOCKER_DIR}/bootloaders/AM32_F421_BOOTLOADER_PB4_V17.bin"
-FIRMWARE="${AM32_DIR:?Set AM32_DIR to your AM32 firmware checkout}/obj/AM32_OPENESC_20_F421_2.20.bin"
+AM32_VERSION="2.22"
+BOOTLOADER_VERSION="19"
+CACHE_DIR="${SCRIPT_DIR}/production/firmware-cache"
+BOOTLOADER="${CACHE_DIR}/AM32_F421_BOOTLOADER_PB4_V${BOOTLOADER_VERSION}.hex"
+FIRMWARE="${CACHE_DIR}/AM32_OPENESC_20_F421_${AM32_VERSION}.hex"
+BOOTLOADER_URL="https://github.com/am32-firmware/AM32-bootloader/releases/download/v${BOOTLOADER_VERSION}.0.0/$(basename "$BOOTLOADER")"
+FIRMWARE_URL="https://github.com/am32-firmware/AM32/releases/download/v${AM32_VERSION}/$(basename "$FIRMWARE")"
+
+mkdir -p "$CACHE_DIR"
+[[ -f "$BOOTLOADER" ]] || curl -fsSL -o "$BOOTLOADER" "$BOOTLOADER_URL"
+[[ -f "$FIRMWARE" ]] || curl -fsSL -o "$FIRMWARE" "$FIRMWARE_URL"
 
 # ─── Audio feedback (macOS) ──────────────────────────────────────────────────
 sound_pass() {
@@ -100,17 +112,17 @@ init
 reset halt
 flash erase_sector 0 0 4
 
-echo ">>> Programming bootloader..."
-flash write_bank 0 __BOOTLOADER__
+echo ">>> Programming bootloader (hex, 0x08000000)..."
+flash write_image erase {__BOOTLOADER__}
 
 echo ">>> Verifying bootloader..."
-flash verify_bank 0 __BOOTLOADER__
+verify_image {__BOOTLOADER__}
 
-echo ">>> Programming firmware at offset 0x1000..."
-flash write_bank 0 __FIRMWARE__ 0x1000
+echo ">>> Programming firmware (hex, 0x08001000)..."
+flash write_image erase {__FIRMWARE__}
 
 echo ">>> Verifying firmware..."
-flash verify_bank 0 __FIRMWARE__ 0x1000
+verify_image {__FIRMWARE__}
 
 echo ">>> ALL DONE"
 exit
