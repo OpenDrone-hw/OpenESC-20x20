@@ -68,11 +68,11 @@ update-from-schematic without checking what it would delete.
 
 ## Firmware
 
-[AM32](https://github.com/am32-firmware/AM32), target `OPENESC_20`. The AM32
-bootloader is loaded first with an ST-LINK, then the firmware;
-`hardware/flash_openesc20.sh` does both on the pogo-pin jig and names the
-bootloader and firmware files it expects in its header (set `AM32_UNLOCKER_DIR`
-and `AM32_DIR` first). Configuration is in-browser at [am32.ca](https://am32.ca).
+[AM32](https://github.com/am32-firmware/AM32), target `OPENESC_20_F421`. The AM32
+bootloader (F421 PB4) is loaded first with an ST-LINK, then the firmware;
+`hardware/flash_openesc20.sh` does both on the pogo-pin jig. It downloads the
+pinned upstream release hex files named in its header (set `AM32_UNLOCKER_DIR`
+first). Configuration is in-browser at [am32.ca](https://am32.ca).
 Works with Betaflight and any other DShot-capable flight controller.
 
 ## Repo
