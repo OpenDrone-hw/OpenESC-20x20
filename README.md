@@ -37,6 +37,22 @@ standard 8-pin connector.
 
 Technical write-up, part list and layout constraints: [AGENTS.md](AGENTS.md).
 
+## Firmware and first power-up
+
+| | |
+|---|---|
+| Firmware | [AM32](https://github.com/am32-firmware/AM32/releases), upstream release |
+| Target | `OPENESC_20_F421` |
+| Minimum version | 2.22, the first AM32 release with this target |
+| Bootloader | F421 PB4 V19 ([AM32-bootloader](https://github.com/am32-firmware/AM32-bootloader/releases)) |
+| Settings | [am32.ca](https://am32.ca) |
+
+Boards ship flashed. Before the first flight:
+
+1. Solder the included low-ESR capacitor across the battery pads.
+2. Power up the first time through a smoke stopper or a current-limited supply. With no throttle signal the ESC beeps every few seconds and draws almost nothing. If it draws more than about 0.5 A at idle, unplug at once.
+3. Props off: check each motor's direction in Betaflight or am32.ca before fitting props.
+
 ## In the line
 
 What pairs with what, and what is available:
