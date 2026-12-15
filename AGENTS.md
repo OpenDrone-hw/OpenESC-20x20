@@ -15,7 +15,7 @@ One channel is drawn once in `ESC.kicad_sch` and instantiated four times.
 
 Current sensing is **board level, not per motor**: an INA186A3IDCKR at 100 V/V
 across a single 0.2 mOhm 2512 shunt in the +BATT feed. That gives 20 mV/A and
-165 A full scale against a 3.3 V ADC, reported as `/CURR`. The 30x30 sibling
+an ideal 3.3 V ADC scale of 165 A on `/CURR`. The 30x30 sibling
 uses two shunts in parallel and reads twice the current at half the sensitivity.
 
 ## Power
@@ -27,15 +27,18 @@ Battery + (2S-6S) ─► 0.2mOhm shunt ─► +BATT
                                       └─► TLV76733DRVR ─► +3V3 ─► 4x MCU, INA186
 ```
 
+U13 steps down to a nominal 10 V. The recommended NSG2065Q supply range
+is 8-20 V at pin 4 (VCC). See the [2S limit](README.md#specifications).
+
 ## Key parts
 
 | Function | Ref | Part | LCSC | Note |
 |---|---|---|---|---|
 | Motor MCU, x4 | U2, U6, U8, U10 | AT32F421G8U7, QFN-28 | C2765098 | One per channel. |
-| Gate driver, x4 | U3, U7, U9, U11 | NSG2065Q, QFN-24 | C41414478 | Standard footprint, many alternatives exist. |
+| Gate driver, x4 | U3, U7, U9, U11 | NSG2065Q, QFN-24 | C41414478 | Standard footprint, many alternatives exist. Exposed pad 25 tied to GND, 15 Ω gate resistors |
 | Power MOSFET, x24 | Q1-Q24 | DOY180N03T, PowerDI3333-8 | C49441966 | 30 V, 6 per channel. Standard 3x3 DFN footprint, many alternatives exist. |
 | Current sense amp | U12 | INA186A3IDCKR, SC-70-6 | C2058245 | 100 V/V, board level high side |
-| Current shunt | Rsense1 | 0.2 mOhm 2512 | C695806 | Single, in the +BATT feed |
+| Current shunt | Rsense2 | 0.2 mOhm 2512 | C695806 | Single, in the +BATT feed |
 | Buck | U13 | LMR54406DBVR, SOT-23-6 | C5219316 | 36 V in, 0.6 A; FB 115k/10k against 0.8 V, 10.0 V out |
 | Buck inductor | U5 | FTC160808S4R7MBCA | C46594347 | 4.7 uH |
 | LDO | U1 | TLV76733DRVR, WSON-6 | C2848334 | +10 V to +3V3 |
@@ -49,10 +52,10 @@ Betaflight Standard:
 
 | Pin | Net | Function |
 |---|---|---|
-| 1 | +BATT | Battery positive |
+| 1 | +BATT | Battery positive after the shunt |
 | 2 | GND | Ground |
-| 3 | /CURR | Current sense telemetry, INA186 output |
-| 4 | unconnected | See below |
+| 3 | /CURR | Analog board current, 20 mV/A via R73 |
+| 4 | NC | Unused |
 | 5 | /M1 | DShot, channel 1 |
 | 6 | /M2 | DShot, channel 2 |
 | 7 | /M3 | DShot, channel 3 |
@@ -60,7 +63,9 @@ Betaflight Standard:
 
 Pin 4 is the dedicated telemetry pin in the Betaflight 8-pin standard and is
 intentionally left unconnected: telemetry rides the motor signal lines over
-bidirectional extended DShot instead.
+bidirectional extended DShot instead. J1 pin 4 and the solder pad marked `T`
+(U4 pad 6) are separate, unconnected pads. Each motor signal goes through
+220 Ω to PB4 (pin 25) on its own MCU.
 
 ## Layout rules
 
@@ -84,7 +89,7 @@ Works with Betaflight and any other DShot-capable flight controller.
 | Maintainer | @Just4Stan (Discord: juststan_) |
 | KiCad project | `hardware/4in1-mini.kicad_pro` |
 | Root schematic | `hardware/4in1-mini.kicad_sch` (power, current sense, connector) plus `hardware/ESC.kicad_sch`, one channel instantiated 4x |
-| Board | `hardware/4in1-mini.kicad_pcb`, 6 layers, 1.6 mm, 2 oz outer copper, 1 oz inner copper. |
+| Board | `hardware/4in1-mini.kicad_pcb`, 6 layers, 1.6 mm nominal (1.69 mm in KiCad), 2 oz outer copper, 1 oz inner copper. |
 | Fixtures | [OpenDrone-Fixtures](https://github.com/OpenDrone-hw/OpenDrone-Fixtures): `OpenESC-20x20-QC/` press-contact QC fixture, `OpenESC-20x20-Flashing/` ST-LINK pogo-pin jig used by the flash script |
 | Local library | `hardware/components.kicad_sym`, `hardware/4in1ESC.pretty/`, `hardware/4in1ESC.3dshapes/`. Frozen pre-consolidation libraries: use them, do not add to them |
 | Design rules | `hardware/4in1-mini.kicad_dru` |
@@ -112,8 +117,9 @@ The [Board rules](#board-rules) at the end of this file apply, a CI-checked copy
 
 | Rev | Date | Change |
 |---|---|---|
+| [Rev3.3.1](https://github.com/OpenDrone-hw/OpenESC-20x20/releases/tag/rev3.3.1) | 2026-10-02 | Source only. CCTC TCC1206X7R475K500HT bulk capacitors. The PDF and STEP downloads belong to Rev3.3. |
 | Rev3.3 | 2026-08-25 | Export OpenESC-20x20-rev3.3. Silkscreen rebranded OpenDrone -> incutec for export restriction reasons on flagging anything containing 'Drone'. |
-| Rev3.2 | 2026-08-22 | Export OpenESC-20x20-rev3.2. Matched input network at the current-sense amplifier (R89/R90 1k, C40/C41 100n 50V, C42 1u) against the high-side common-mode feedthrough. |
+| Rev3.2 | 2026-08-22 | Export OpenESC-20x20-rev3.2. Matched input network at the current-sense amplifier (R91/R92 1k, C52/C54 100n 50V, C51 1u) against the high-side common-mode feedthrough. |
 | Rev3.1 | 2026-08-14 | Export `20x20_ESC_Rev3.1`. Bulk bank: 22 x 10 uF 1206 on +BATT/GND, 21 of them PCB-only (19 CL refs absent from the schematic, CL50/CL51 doubled). Board setup moved to the line standard. |
 | Rev3 | 2026-08-11 | Input clamp diodes D1-D3 removed, TVS diodes offer no protection when rail voltage is this close to the MOSFET Vds. |
 | Rev2-20x20 | 2026-06-05 | Validated build. |
