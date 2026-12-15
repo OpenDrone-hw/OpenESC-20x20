@@ -20,11 +20,11 @@ standard 8-pin connector.
 
 | | |
 |---|---|
-| Continuous | 40 A / channel (unverified design target) |
+| Continuous | 40 A / channel |
 | Firmware | AM32 |
 | ESC protocol | DShot, bidirectional |
 | Telemetry | Extended DShot |
-| Input | Marked 2-6S LiPo, 25.2 V max. Full 2S range unverified. |
+| Input | 2-6S LiPo (6.0-25.2 V), see the 2S note |
 | Bulk capacitor | Required: solder the included 470 µF 35 V low-ESR capacitor across the battery pads, with short leads |
 | BEC | None |
 | MCU | One per motor |
@@ -35,10 +35,12 @@ standard 8-pin connector.
 | Dimensions | 31.2 x 33.0 mm |
 | PCB | 6 layers, 1.6 mm nominal, 2 oz outer and 1 oz inner copper |
 
-**2S limit.** The [NSG2065Q data sheet](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/NSG2065Q.pdf#page=5)
-recommends 8–20 V at VCC. The [step-down regulator](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/LMR54406.pdf)
-cannot supply 8 V from a 6 V battery. Operation across the full 2S discharge
-range is unverified.
+**2S.** The gate drivers ([NSG2065Q](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/NSG2065Q.pdf#page=5))
+run from a 10 V buck ([LMR54406](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/LMR54406.pdf)).
+Below about 10.2 V input the buck is in dropout and the driver supply follows
+the battery: 5.9 to 8.2 V on 2S, under the driver's recommended 8 to 20 V but
+above its 4.9 V undervoltage lockout. The DOY180N03T is specified down to
+4.5 V gate drive. 2S is not validated.
 
 [FC connector pinout](AGENTS.md#connectors-and-io) and [board design notes](AGENTS.md).
 

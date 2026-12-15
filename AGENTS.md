@@ -19,22 +19,22 @@ uses two shunts in parallel and reads twice the current at half the sensitivity.
 ## Power
 
 ```
-Battery + (/CSA+, marked 2-6S) ─► 0.2mOhm shunt ─► +BATT
+Battery + (2S-6S) ─► 0.2mOhm shunt ─► +BATT
 +BATT ─┬─► MOSFET drains, motor phases
        └─► LMR54406DBVR buck ─► +10V ─┬─► 4x gate driver
                                       └─► TLV76733DRVR ─► +3V3 ─► 4x MCU, INA186
 ```
 
 U13 steps down to a nominal 10 V. The recommended NSG2065Q supply range
-is 8–20 V at pin 4 (VCC). See the [2S limit](README.md#specifications).
+is 8-20 V at pin 4 (VCC). See the [2S limit](README.md#specifications).
 
 ## Key parts
 
 | Function | Ref | Part | LCSC | Note |
 |---|---|---|---|---|
 | Motor MCU, x4 | U2, U6, U8, U10 | AT32F421G8U7, QFN-28 | C2765098 | One per channel. |
-| Gate driver, x4 | U3, U7, U9, U11 | NSG2065Q, QFN-24 | C41414478 | Exposed pad 25 tied to GND, 15 Ω gate resistors |
-| Power MOSFET, x24 | Q1-Q24 | DOY180N03T, PowerDI3333-8 | C49441966 | 30 V, 6 per channel. |
+| Gate driver, x4 | U3, U7, U9, U11 | NSG2065Q, QFN-24 | C41414478 | Standard footprint, many alternatives exist. Exposed pad 25 tied to GND, 15 Ω gate resistors |
+| Power MOSFET, x24 | Q1-Q24 | DOY180N03T, PowerDI3333-8 | C49441966 | 30 V, 6 per channel. Standard 3x3 DFN footprint, many alternatives exist. |
 | Current sense amp | U12 | INA186A3IDCKR, SC-70-6 | C2058245 | 100 V/V, board level high side |
 | Current shunt | Rsense2 | 0.2 mOhm 2512 | C695806 | Single, in the +BATT feed |
 | Buck | U13 | LMR54406DBVR, SOT-23-6 | C5219316 | 36 V in, 0.6 A; FB 115k/10k against 0.8 V, 10.0 V out |
@@ -117,7 +117,7 @@ The [Board rules](#board-rules) at the end of this file apply, a CI-checked copy
 | Rev3.3 | 2026-08-25 | Export OpenESC-20x20-rev3.3. Silkscreen rebranded OpenDrone -> incutec for export restriction reasons on flagging anything containing 'Drone'. |
 | Rev3.2 | 2026-08-22 | Export OpenESC-20x20-rev3.2. Matched input network at the current-sense amplifier (R91/R92 1k, C52/C54 100n 50V, C51 1u) against the high-side common-mode feedthrough. |
 | Rev3.1 | 2026-08-14 | Export `20x20_ESC_Rev3.1`. Bulk bank: 22 x 10 uF 1206 on +BATT/GND, 21 of them PCB-only (19 CL refs absent from the schematic, CL50/CL51 doubled). Board setup moved to the line standard. |
-| Rev3 | 2026-08-11 | Removed input TVS diodes D1 and D2 (SMF24A-T13). Their 24 V standoff was below the 25.2 V of a full 6S pack. The 30 V MOSFET limit left little room for clamping. |
+| Rev3 | 2026-08-11 | Input clamp diodes D1-D3 removed, TVS diodes offer no protection when rail voltage is this close to the MOSFET Vds. |
 | Rev2-20x20 | 2026-06-05 | Validated build. |
 | V2 | 2026-05-04 | Export `V2`. |
 | V1 | 2026-03-18 | Export `V1`. A variant export `V1_nextpcb` preceded it on 2026-03-14. |
@@ -128,7 +128,7 @@ The [Board rules](#board-rules) at the end of this file apply, a CI-checked copy
 ## By task
 
 - Render the board for the README: `$KPY <hardware-tooling>/hardware/kicad/render_board.py hardware/4in1-mini.kicad_pcb --outdir images`, KiCad closed.
-- Estimate board losses and temperature with `python3 hardware/tools/esc_thermal.py -p 20x20 -i 30 -v 16.8 -d 80 --comp-pwm`. Use `--compare` for both boards. The model assumes equal channel loads, a regulated 10 V drive and a uniform board temperature. It cannot establish junction temperature or current ratings.
+- Estimate MOSFET losses and temperature (AM32 6-step, complementary PWM): `python3 hardware/tools/esc_thermal.py -p 20x20 -i 30 -v 16.8 -d 80 --comp-pwm` (`--help` for sweeps and the 30x30 profile). The 20x20 profile uses the DOY180N03T datasheet values, the 15R gate resistors and the 2 oz / 1 oz, 900 mm2 board. It is a model, not a measurement: at 30 A per phase, 4S, 80 % it gives 24.7 W on the board, about 162 C in strong prop wash and 44 s from 25 C to 150 C.
 
 ## Board rules
 

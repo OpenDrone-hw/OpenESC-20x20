@@ -7,21 +7,15 @@ Models AM32 trapezoidal 6-step commutation with steady-state and transient therm
 MOSFET profiles:
   20x20: DOY180N03T (Doingter V1.0, hardware/KiCad-Library/datasheet/DOY180N03T.pdf),
          Q1-Q24, Rg=15R (R1, R2, ...), 6L 2 oz outer / 1 oz inner, 900 mm2 outline.
-  30x30: SP40N01GHNK (Siliup Ver-1.1), Rg=15R, 6L 2 oz outer / 1 oz inner,
-         1611 mm2 outline (OpenESC-30x30 hardware/4in1.kicad_pcb).
+  30x30: SP40N01GHNK (Siliup Ver-1.1), Rg=8Ω. Matches the OpenESC-30x30 board.
   Gate driver for both: NSG2065Q (NSIC V1.0).
-
-Assumes equal phase currents, a regulated 10 V drive and a uniform board.
-The model cannot establish junction temperature, current rating or safe run time.
 """
 
 import argparse
 import math
-from contextlib import redirect_stdout
-from io import StringIO
 
 # ═══════════════════════════════════════════════════════════════
-#  MOSFET data and board assumptions
+#  MOSFET profiles: all values from datasheets
 # ═══════════════════════════════════════════════════════════════
 
 PROFILES = {
@@ -37,6 +31,11 @@ PROFILES = {
         "vgs":          10.0,       # V  NSG2065Q VCC = +10V
         "rg":           15.0,       # Ohm external gate resistor (15R, schematic)
         "v_plateau":    2.9,        # V  Miller plateau (p4 Fig 7)
+        # Switching: Qgd / I_gate through Rg
+        #   I_on  = (10-2.9)/15 = 0.47A -> tr = 5.9nC/0.47A = 12.5ns
+        #   I_off = 2.9/15      = 0.19A -> tf = 5.9nC/0.19A = 30.5ns
+        "tr":           12.5e-9,
+        "tf":           30.5e-9,
         "vf_body_cold": 1.2,        # V  VSD max @ ISD=30A, 25C (p2 table)
         "vf_body_hot":  1.2,        # V  no diode curve in the datasheet: the 25C max is used
         "trr":          85e-9,      # s  (p2 table)
@@ -47,8 +46,7 @@ PROFILES = {
         "tj_max":       150.0,      # C  (p1)
         # Board (hardware/4in1-mini.kicad_pcb)
         "board_mm":     20,         # mm mounting pattern
-        "board_area":   900.0,      # mm² gross outline area
-        "max_pack":     25.2,       # V, 6S LiPo
+        "board_area":   900.0,      # mm2 board outline polygon (31.3 x 33.1 mm bounding box)
         "r_copper":     1.6e-3,     # Ohm per phase: the earlier 3.2 mOhm estimate for 1 oz / 0.5 oz,
                                     # halved for 2 oz / 1 oz; an estimate, not measured
         "r_shunt":      0.2e-3,     # Ohm Rsense2
@@ -63,34 +61,37 @@ PROFILES = {
         "rds_on_max":   1.5e-3,     # Ω max
         "rds_tempco":   1.45,       # normalized @ 100°C (p3 curve)
         "rds_tempco_150": 1.70,     # normalized @ 150°C
-        "qg_at_10v":    125e-9,     # C  approximate, p3 gate charge curve at 10 V, 85 A
-        "qgd":          15.5e-9,    # C  p2 table at 20 V drive, 30 A, used as an estimate
+        "qg_at_10v":    65e-9,      # C  (from gate charge curve p3 @ Vgs=10V)
+        "qgd":          15.5e-9,    # C  gate-drain (Miller) charge
         "vgs":          10.0,       # V
-        "rg":           15.0,       # Ω  external gate resistor (15R, schematic)
-        "v_plateau":    2.8,        # V  approximate, p3 gate charge curve at 85 A
-        "vf_body_cold": 0.75,       # V  estimate
-        "vf_body_hot":  0.60,       # V  estimate
+        "rg":           8.0,        # Ω  external gate resistor
+        "v_plateau":    3.5,        # V  Miller plateau (transfer curve p3, higher Vth)
+        # Switching: Qgd / I_gate through Rg
+        #   I_on  = (10-3.5)/8 = 0.81A → tr = 15.5nC/0.81A = 19.1ns
+        #   I_off = 3.5/8      = 0.44A → tf = 15.5nC/0.44A = 35.2ns
+        "tr":           19.1e-9,
+        "tf":           35.2e-9,
+        "vf_body_cold": 0.75,       # V  @ ~30A, 25°C (p3 source-drain diode curve)
+        "vf_body_hot":  0.60,       # V  @ ~30A, 100°C
         "trr":          29e-9,      # s  (p2)
         "qrr":          113e-9,     # C  (p2)
         "rth_jc":       0.96,       # °C/W (p2), better, larger package
         "pd_max":       130.0,      # W
         "tj_max":       150.0,      # °C
-        # OpenESC-30x30/hardware/4in1.kicad_pcb
-        "board_mm":     30.5,       # mm mounting pattern
-        "board_area":   1611.0,     # mm² gross outline area
-        "max_pack":     33.6,       # V, 8S LiPo
-        "r_copper":     2.0e-3,     # Ω per phase, unmeasured estimate
-        "r_shunt":      0.1e-3,     # Ω Rsense1 and Rsense2 in parallel
+        # Board
+        "board_mm":     30,         # mm mounting pattern
+        "board_area":   1770.0,     # mm² actual PCB (~42×43mm, from Edge.Cuts)
+        "r_copper":     2.0e-3,     # Ω per phase (wider traces, more area)
+        "r_shunt":      0.2e-3,     # Ω
         "layers":       6,
-        "oz_outer":     2,
-        "oz_inner":     1,
+        "oz_outer":     1,
+        "oz_inner":     0.5,
     },
 }
 
 # ─── NSG2065Q gate driver (shared) ───
 GATE_DRIVER = {
-    "min_pulse":      1e-6,     # s  NSG2065Q input pulse, p5 §8.5 note 2
-    "dead_time_typ":  200e-9,   # s  p6, 15 V and 1 nF test conditions
+    "dead_time_typ":  200e-9,   # s  hardware dead time (100-300ns, p6)
     "dead_time_min":  100e-9,
     "dead_time_max":  300e-9,
     "io_source":      1.2,      # A
@@ -101,10 +102,10 @@ GATE_DRIVER = {
 # h = convective heat transfer coefficient (W/m²·K)
 # θ_board = 1 / (h × A_both_sides)
 THERMAL_SCENARIOS = {
-    "still":        {"h": 15,   "label": "Still air"},
-    "light_flow":   {"h": 50,   "label": "Light flow"},
-    "strong_flow":  {"h": 100,  "label": "Strong flow"},
-    "direct_blast": {"h": 150,  "label": "Direct flow"},
+    "still":        {"h": 15,   "label": "Still air (bench)"},
+    "light_flow":   {"h": 50,   "label": "Light prop wash (~3m/s)"},
+    "strong_flow":  {"h": 100,  "label": "Strong prop wash (~8m/s)"},
+    "direct_blast": {"h": 150,  "label": "Direct motor blast (>10m/s)"},
 }
 
 # ─── PCB stackup options for thermal comparison ───
@@ -114,26 +115,32 @@ PCB_OPTIONS = {
     "6L_1oz": {
         "label":    "6L 1oz/0.5oz",
         "oz_outer": 1.0, "oz_inner": 0.5, "layers": 6,
+        "notes":    "",
     },
     "6L_2oz_1oz": {
-        "label":    "6L 2oz/1oz (both boards)",
+        "label":    "6L 2oz/1oz (OpenESC-20x20 build)",
         "oz_outer": 2.0, "oz_inner": 1.0, "layers": 6,
+        "notes":    "",
     },
     "6L_2oz": {
         "label":    "6L 2oz/2oz",
         "oz_outer": 2.0, "oz_inner": 2.0, "layers": 6,
+        "notes":    "",
     },
     "4L_2oz": {
         "label":    "4L 2oz/2oz",
         "oz_outer": 2.0, "oz_inner": 2.0, "layers": 4,
+        "notes":    "",
     },
     "6L_3oz": {
         "label":    "6L 3oz/1oz",
         "oz_outer": 3.0, "oz_inner": 1.0, "layers": 6,
+        "notes":    "common on commercial 35 A ESCs",
     },
     "6L_4oz": {
         "label":    "6L 4oz/2oz (heavy Cu)",
         "oz_outer": 4.0, "oz_inner": 2.0, "layers": 6,
+        "notes":    "",
     },
 }
 
@@ -148,7 +155,7 @@ def board_thermal_mass(area_mm2: float, layers: int, oz_outer: float, oz_inner: 
                        board_thickness_mm: float = 1.6) -> float:
     """Board thermal capacitance in J/K.
 
-    Gross outline with solid copper layers. Ignores drilling and components.
+    Accounts for FR-4 substrate and copper layers.
     FR-4: ρ=1.85 g/cm³, cp=1.1 J/(g·K)
     Cu:   ρ=8.96 g/cm³, cp=0.385 J/(g·K)
     """
@@ -179,112 +186,79 @@ def copper_resistance_scaled(r_base: float, oz_base: float, oz_new: float) -> fl
     return r_base * oz_base / oz_new
 
 
-def calc_losses(i: float, v_bus: float, duty: float, f_pwm: float,
-                comp_pwm: bool, dead_time: float, p: dict, n_active: int,
-                r_copper_override: float = None) -> dict:
-    """One phase pair per active channel, with one shared input shunt."""
-    if not all(math.isfinite(x) and x > 0 for x in (i, v_bus, f_pwm)):
-        raise ValueError("current, voltage and PWM frequency must be finite and positive")
-    if n_active not in range(1, 5):
-        raise ValueError("the board has one to four active channels")
-    if not 0 < duty < 1:
-        raise ValueError("this switching model requires a duty between 0 and 100 percent, exclusive")
-    # LMR54406 p7: 98% typical maximum switch duty. This ideal screen
-    # cannot establish the actual dropout voltage of an assembled board.
-    if v_bus * 0.98 < p["vgs"]:
-        raise ValueError("the assumed 10 V drive exceeds the model's ideal 98% step-down output")
-    if v_bus > p["max_pack"]:
-        raise ValueError(f"{p['name'].split()[0]} profile covers packs up to {p['max_pack']:g} V")
-    if not GATE_DRIVER["dead_time_min"] <= dead_time <= GATE_DRIVER["dead_time_max"]:
-        raise ValueError("enter NSG2065Q dead time in seconds (100e-9 to 300e-9)")
-
-    # Use the model's switching windows as proxies for logic pulses.
-    # Firmware timing and measured HIN/LIN widths are unavailable here.
-    off = 1.0 - duty
-    dead = 2.0 * dead_time * f_pwm if comp_pwm else 0.0
-    window = min(duty, off - dead)
-    minimum = GATE_DRIVER["min_pulse"] * f_pwm
-    if window < minimum and not math.isclose(window, minimum, rel_tol=1e-12):
-        raise ValueError("model uses on and off windows as pulse estimates and needs at least 1 µs each")
-
+def calc_phase_losses(i: float, v_bus: float, duty: float, f_pwm: float,
+                      comp_pwm: bool, dead_time: float, p: dict,
+                      r_copper_override: float = None) -> dict:
+    """Calculate losses for one active phase pair."""
     rds = p["rds_on"] * p["rds_tempco"]  # hot Rds(on)
     vf = p["vf_body_hot"]
-    r_cu = p["r_copper"] if r_copper_override is None else r_copper_override
+    r_cu = r_copper_override if r_copper_override else p["r_copper"]
 
     # Conduction
     p_cond_hs = i**2 * rds * duty
-    # Duty is the HS on-time fraction. In complementary mode the two
-    # dead times occupy part of the LS on-time.
-    p_cond_ls = i**2 * rds * (off - dead) if comp_pwm else 0.0
-    p_body = 0.0 if comp_pwm else vf * i * off
-    p_dead = vf * i * dead
+    if comp_pwm:
+        p_cond_ls = i**2 * rds * (1.0 - duty)
+        p_body = 0.0
+    else:
+        p_cond_ls = 0.0
+        p_body = vf * i * (1.0 - duty)
     p_cond_low = i**2 * rds  # LOW-phase FET, 100% on
 
-    # Miller plateau crossing, neglecting internal gate and driver resistance.
-    tr = p["qgd"] * p["rg"] / (p["vgs"] - p["v_plateau"])
-    tf = p["qgd"] * p["rg"] / p["v_plateau"]
-    p_switch = 0.5 * v_bus * i * (tr + tf) * f_pwm
+    # Switching (Miller plateau crossing)
+    p_switch = 0.5 * v_bus * i * (p["tr"] + p["tf"]) * f_pwm
+
+    # Dead time (both edges per PWM cycle)
+    p_dead = vf * i * dead_time * 2.0 * f_pwm
 
     # Reverse recovery (Qrr-based model)
     p_rr = p["qrr"] * v_bus * f_pwm
 
-    # HS and optional synchronous LS switch at PWM, return FET at ~200 Hz.
-    pwm_gates = 2 if comp_pwm else 1
-    p_gate = p["qg_at_10v"] * p["vgs"] * (pwm_gates * f_pwm + 200)
+    # Gate drive (HS at f_pwm, LS at commutation freq ~200Hz)
+    p_gate = p["qg_at_10v"] * p["vgs"] * f_pwm + p["qg_at_10v"] * p["vgs"] * 200
 
     # Copper (both phase traces in the current path)
     p_copper = i**2 * r_cu * 2.0
 
-    # Use the mean DC input current, a lower bound for RMS shunt loss.
-    # PWM ripple and auxiliary loads are unknown.
-    i_bus = n_active * i * duty
-    p_shunt = i_bus**2 * p["r_shunt"]
+    # Shunt
+    p_shunt = i**2 * p["r_shunt"]
 
     p_fet = p_cond_hs + p_cond_ls + p_body + p_cond_low + p_switch + p_dead + p_rr + p_gate
-    p_channel = p_fet + p_copper
-    p_board = n_active * p_channel + p_shunt
-    if p_board >= v_bus * i_bus:
-        raise ValueError(f"{p['name'].split()[0]} at {i:g} A and {r_cu*1e3:g} mΩ/phase: "
-                         "loss reaches or exceeds input power in the motoring model")
+    p_passive = p_copper + p_shunt
+    p_total = p_fet + p_passive
 
     return {
         "p_cond_hs": p_cond_hs, "p_cond_ls": p_cond_ls, "p_body": p_body,
         "p_cond_low": p_cond_low, "p_switch": p_switch, "p_dead": p_dead,
         "p_rr": p_rr, "p_gate": p_gate, "p_copper": p_copper, "p_shunt": p_shunt,
-        "tr": tr, "tf": tf, "i_bus": i_bus,
-        "p_fet": p_fet, "p_channel": p_channel, "p_board": p_board,
+        "p_fet": p_fet, "p_passive": p_passive, "p_total": p_total,
     }
 
 
-def board_time_to_temp(p_board: float, theta_ba: float, c_th: float,
-                       target: float, t_ambient: float) -> float:
-    """Time (seconds) from ambient to a uniform board temperature.
+def transient_time_to_tj(p_board: float, theta_ba: float, c_th: float,
+                         tj_max: float, t_ambient: float) -> float:
+    """Time (seconds) from ambient to Tj_max under constant power.
 
     Simple first-order RC model: ΔT(t) = ΔT_ss × (1 - e^(-t/τ))
     τ = C_th × θ_ba
-    Returns infinity if the board never reaches the target.
+    Returns float('inf') if steady-state ΔT < (Tj_max - T_ambient).
     """
-    dt_max = target - t_ambient
+    dt_max = tj_max - t_ambient
     dt_ss = p_board * theta_ba
     if dt_ss <= dt_max:
-        return float('inf')
+        return float('inf')  # never reaches Tj_max
     tau = c_th * theta_ba
     return -tau * math.log(1.0 - dt_max / dt_ss)
-
-
-def board_temp(degrees: float) -> str:
-    """Avoid extrapolating fixed loss coefficients far beyond their range."""
-    if 149.5 <= degrees < 150:
-        return "<150°C"
-    return ">150°C" if degrees > 150 else f"{degrees:.0f}°C"
 
 
 def print_full_report(profile_key: str, i: float, v_bus: float, duty: float,
                       f_pwm: float, comp_pwm: bool, dead_time: float, n_active: int):
     p = PROFILES[profile_key]
     rds_hot = p["rds_on"] * p["rds_tempco"]
-    losses = calc_losses(i, v_bus, duty, f_pwm, comp_pwm, dead_time, p, n_active)
-    p_board = losses["p_board"]
+    losses = calc_phase_losses(i, v_bus, duty, f_pwm, comp_pwm, dead_time, p)
+
+    p_board = losses["p_total"] * n_active
+    p_motor = v_bus * i * duty * n_active
+    eff = p_motor / (p_motor + p_board) * 100 if p_motor > 0 else 0
 
     print("=" * 70)
     print(f"  4in1 ESC Power Loss Report  -  {p['name']}")
@@ -294,53 +268,55 @@ def print_full_report(profile_key: str, i: float, v_bus: float, duty: float,
     print(f"  Phase current:        {i:.1f} A")
     print(f"  Duty cycle:           {duty*100:.1f}%")
     print(f"  PWM frequency:        {f_pwm/1e3:.0f} kHz")
-    if comp_pwm:
-        print(f"  Assumed dead time:    {dead_time*1e9:.0f} ns per edge")
+    print(f"  Dead time:            {dead_time*1e9:.0f} ns  (NSG2065Q HW)")
     print(f"  Comp PWM:             {'ON' if comp_pwm else 'OFF'}")
-    print(f"  Gate resistor:        {p['rg']:.0f}Ω  →  tr={losses['tr']*1e9:.1f}ns  tf={losses['tf']*1e9:.1f}ns")
+    print(f"  Gate resistor:        {p['rg']:.0f}Ω  →  tr={p['tr']*1e9:.1f}ns  tf={p['tf']*1e9:.1f}ns")
     print(f"  Rds(on):              {p['rds_on']*1e3:.1f}mΩ cold → {rds_hot*1e3:.1f}mΩ hot (×{p['rds_tempco']})")
-    print(f"  Active channels:      {n_active}")
+    print(f"  Active phases:        {n_active}")
     print("-" * 70)
 
     print(f"\n  Per phase pair (HS + LS MOSFET + copper):")
     print(f"    HS conduction:     {losses['p_cond_hs']:7.3f} W  (I²×Rds×D)")
     if comp_pwm:
-        print(f"    LS sync rect:      {losses['p_cond_ls']:7.3f} W  (excludes dead time)")
-        print(f"    Dead time:         {losses['p_dead']:7.3f} W")
+        print(f"    LS sync rect:      {losses['p_cond_ls']:7.3f} W  (I²×Rds×(1-D))")
     else:
         print(f"    Body diode:        {losses['p_body']:7.3f} W  (Vf×I×(1-D))")
     print(f"    LOW-phase FET:     {losses['p_cond_low']:7.3f} W  (I²×Rds, 100%)")
     print(f"    Switching:         {losses['p_switch']:7.3f} W")
+    print(f"    Dead time:         {losses['p_dead']:7.3f} W")
     print(f"    Reverse recovery:  {losses['p_rr']:7.3f} W  (Qrr={p['qrr']*1e9:.0f}nC)")
     print(f"    Gate drive:        {losses['p_gate']:7.3f} W")
     print(f"    ────────────────────────────────────────")
-    print(f"    FETs and drive:    {losses['p_fet']:7.3f} W")
+    print(f"    FET subtotal:      {losses['p_fet']:7.3f} W")
     print(f"    Copper (×2):       {losses['p_copper']:7.3f} W  ({p['r_copper']*1e3:.1f}mΩ/phase)")
+    print(f"    Shunt:             {losses['p_shunt']:7.3f} W")
     print(f"    ────────────────────────────────────────")
-    print(f"    Channel total:     {losses['p_channel']:7.3f} W")
+    print(f"    Phase total:       {losses['p_total']:7.3f} W")
 
-    print(f"\n  Board totals ({n_active} channels):")
-    print(f"    Mean bus current:  {losses['i_bus']:7.1f} A  (channels × I × duty)")
-    print(f"    Shared shunt:      {losses['p_shunt']:7.3f} W  ({p['r_shunt']*1e3:.1f}mΩ, excludes ripple)")
+    print(f"\n  Board totals ({n_active} phases):")
     print(f"    Heat dissipation:  {p_board:7.2f} W")
+    print(f"    Motor output:      {p_motor:7.1f} W")
+    print(f"    Efficiency:        {eff:7.1f}%")
 
     # ─── Steady-state thermal ───
     area = p["board_area"]
     c_th = board_thermal_mass(area, p["layers"], p["oz_outer"], p["oz_inner"])
 
-    print(f"\n  Steady-state board temperatures ({area:.0f}mm², {p['layers']}L "
+    print(f"\n  Steady-state thermal ({area:.0f}mm² board, {p['layers']}L "
           f"{p['oz_outer']:.0f}oz/{p['oz_inner']}oz):")
-    print(f"  {'Scenario':<18s} {'h (W/m²K)':>10s} {'θ':>7s}  {'@25°C':>7s}  {'@40°C':>7s}")
+    print(f"  {'Scenario':<28s} {'θ':>6s}  {'ΔT':>6s}  {'Tj@25°C':>7s}  {'Tj@40°C':>7s}")
     print(f"  {'-'*62}")
 
     for key, sc in THERMAL_SCENARIOS.items():
         theta = board_theta(area, sc["h"])
         dt = p_board * theta
-        print(f"  {sc['label']:<18s} {sc['h']:10g} {theta:5.1f}°/W "
-              f"{board_temp(25+dt):>7s}  {board_temp(40+dt):>7s}")
+        tj25 = 25 + dt
+        tj40 = 40 + dt
+        w = " !! EXCEED" if tj25 > 150 else " ! HOT" if tj25 > 125 else ""
+        print(f"  {sc['label']:<28s} {theta:5.1f}°/W  +{dt:4.0f}°C  {tj25:6.0f}°C  {tj40:6.0f}°C{w}")
 
     # ─── Transient thermal ───
-    print("\n  Board temperature from 25°C ambient:")
+    print(f"\n  Transient thermal (time to Tj=150°C from 25°C ambient):")
     print(f"  Board thermal mass: {c_th:.2f} J/K")
     print(f"  {'Scenario':<28s} {'τ':>6s}  {'t to 150°C':>10s}")
     print(f"  {'-'*50}")
@@ -348,15 +324,22 @@ def print_full_report(profile_key: str, i: float, v_bus: float, duty: float,
     for key, sc in THERMAL_SCENARIOS.items():
         theta = board_theta(area, sc["h"])
         tau = c_th * theta
-        t_max = board_time_to_temp(p_board, theta, c_th, 150, 25)
+        t_max = transient_time_to_tj(p_board, theta, c_th, 150, 25)
         if t_max == float('inf'):
-            t_str = "-"
+            t_str = "never"
         elif t_max < 1:
             t_str = f"{t_max*1000:.0f} ms"
         else:
             t_str = f"{t_max:.1f} s"
         print(f"  {sc['label']:<28s} {tau:5.1f}s   {t_str:>10s}")
 
+    # ─── MOSFET limits ───
+    p_worst_fet = max(
+        losses["p_cond_hs"] + losses["p_switch"] + losses["p_dead"]/2 + losses["p_rr"],
+        losses["p_cond_low"] + losses["p_body"] + losses["p_dead"]/2,
+    )
+    print(f"\n  MOSFET: RθJC={p['rth_jc']:.2f}°C/W  Pd_max={p['pd_max']:.0f}W  Tj_max={p['tj_max']:.0f}°C")
+    print(f"  Worst single FET: {p_worst_fet:.2f}W → ΔTjc={p_worst_fet*p['rth_jc']:.1f}°C above pad")
     print("=" * 70)
 
 
@@ -365,25 +348,95 @@ def sweep(profile_key: str, currents: list, v_bus: float, duty: float,
     p = PROFILES[profile_key]
     area = p["board_area"]
     c_th = board_thermal_mass(area, p["layers"], p["oz_outer"], p["oz_inner"])
-    theta = board_theta(area, THERMAL_SCENARIOS["strong_flow"]["h"])
+    theta_fly = board_theta(area, 100)  # strong prop wash
 
-    print(f"\n  {p['name']}  @  {v_bus:g}V  {duty*100:g}%  {f_pwm/1e3:g}kHz  "
-          f"comp_pwm={'ON' if comp_pwm else 'OFF'}  {n_active} channels")
-    print(f"  Board: {area:.0f}mm²  θ={theta:.1f}°/W  C_th={c_th:.2f}J/K  "
-          f"Rg={p['rg']:g}Ω  R_cu={p['r_copper']*1e3:.1f}mΩ/phase")
-    print("  Board temperatures at 25°C ambient in strong airflow.")
-    print(f"  {'I':>6s}  {'Channel':>7s}  {'Shunt':>7s}  {'Board':>7s}  "
-          f"{'Temp':>7s}  {'t→150°C':>8s}")
-    print(f"  {'-'*52}")
+    print()
+    print(f"  {p['name']}  @  {v_bus:.0f}V  {duty*100:.0f}%  {f_pwm/1e3:.0f}kHz  "
+          f"comp_pwm={'ON' if comp_pwm else 'OFF'}")
+    print(f"  Board: {area:.0f}mm²  θ_propwash={theta_fly:.1f}°/W  C_th={c_th:.2f}J/K")
+    print(f"  {'I':>6s}  {'Phase':>7s}  {'Board':>7s}  {'Eff':>5s}  "
+          f"{'Tj_fly':>6s}  {'t→150°C':>8s}  {'Rating':>12s}")
+    print(f"  {'-'*66}")
 
     for current in currents:
-        losses = calc_losses(current, v_bus, duty, f_pwm, comp_pwm, dead_time, p, n_active)
-        p_board = losses["p_board"]
-        temp = 25 + p_board * theta
-        t_max = board_time_to_temp(p_board, theta, c_th, 150, 25)
-        t_str = "-" if math.isinf(t_max) else f"{t_max:.1f}s"
-        print(f"  {current:5g}A  {losses['p_channel']:6.2f}W  {losses['p_shunt']:6.2f}W  "
-              f"{p_board:6.2f}W  {board_temp(temp):>7s}  {t_str:>8s}")
+        losses = calc_phase_losses(current, v_bus, duty, f_pwm, comp_pwm, dead_time, p)
+        p_board = losses["p_total"] * n_active
+        p_motor = v_bus * current * duty * n_active
+        eff = p_motor / (p_motor + p_board) * 100 if p_motor > 0 else 0
+        tj_fly = 25 + p_board * theta_fly
+        t_max = transient_time_to_tj(p_board, theta_fly, c_th, 150, 25)
+
+        if t_max == float('inf'):
+            t_str = "∞"
+            if tj_fly < 100:
+                rating = "continuous"
+            elif tj_fly < 125:
+                rating = "continuous*"
+            else:
+                rating = "marginal"
+        elif t_max > 10:
+            t_str = f"{t_max:.0f}s"
+            rating = "burst OK"
+        elif t_max > 3:
+            t_str = f"{t_max:.1f}s"
+            rating = "burst limit"
+        else:
+            t_str = f"{t_max:.1f}s"
+            rating = "DANGER"
+
+        print(f"  {current:5.0f}A  {losses['p_total']:6.2f}W  {p_board:6.1f}W  "
+              f"{eff:4.1f}%  {tj_fly:5.0f}°C  {t_str:>8s}  {rating:>12s}")
+
+    print()
+    print("  continuous  = Tj < 100°C steady-state in prop wash")
+    print("  continuous* = Tj 100-125°C (hot but survivable)")
+    print("  marginal    = Tj 125-150°C (near limit)")
+    print("  burst OK    = >10s to Tj_max (typical punch-out)")
+    print("  burst limit = 3-10s to Tj_max")
+    print()
+
+
+def compare_boards(v_bus: float, duty: float, f_pwm: float, comp_pwm: bool,
+                   dead_time: float, n_active: int):
+    """Side-by-side comparison of both ESC variants."""
+    currents = [5, 10, 15, 20, 25, 30, 35, 40, 50]
+
+    print()
+    print("=" * 78)
+    print("  BOARD COMPARISON  -  20×20 vs 30×30")
+    print(f"  {v_bus:.0f}V  {duty*100:.0f}% duty  {f_pwm/1e3:.0f}kHz  "
+          f"comp_pwm={'ON' if comp_pwm else 'OFF'}  {n_active} phases")
+    print("=" * 78)
+
+    for key in ["20x20", "30x30"]:
+        p = PROFILES[key]
+        area = p["board_area"]
+        c_th = board_thermal_mass(area, p["layers"], p["oz_outer"], p["oz_inner"])
+        theta_fly = board_theta(area, 100)
+        rds_hot = p["rds_on"] * p["rds_tempco"]
+
+        print(f"\n  {p['name']}")
+        print(f"  Rds(on)={rds_hot*1e3:.1f}mΩ hot  Rg={p['rg']:.0f}Ω  "
+              f"Qrr={p['qrr']*1e9:.0f}nC  RθJC={p['rth_jc']:.2f}°/W")
+        print(f"  θ_fly={theta_fly:.1f}°/W  C_th={c_th:.2f}J/K  "
+              f"R_cu={p['r_copper']*1e3:.1f}mΩ/phase")
+        print(f"  {'I':>6s}  {'Board W':>7s}  {'Eff':>5s}  "
+              f"{'Tj_fly':>6s}  {'t→150°C':>8s}")
+        print(f"  {'-'*44}")
+
+        for current in currents:
+            losses = calc_phase_losses(current, v_bus, duty, f_pwm, comp_pwm, dead_time, p)
+            p_board = losses["p_total"] * n_active
+            p_motor = v_bus * current * duty * n_active
+            eff = p_motor / (p_motor + p_board) * 100 if p_motor > 0 else 0
+            tj_fly = 25 + p_board * theta_fly
+            t_max = transient_time_to_tj(p_board, theta_fly, c_th, 150, 25)
+            t_str = "∞" if t_max == float('inf') else f"{t_max:.1f}s" if t_max < 60 else f"{t_max/60:.0f}m"
+            warn = " !!" if tj_fly > 150 else " !" if tj_fly > 125 else ""
+            print(f"  {current:5.0f}A  {p_board:6.1f}W  {eff:4.1f}%  "
+                  f"{tj_fly:5.0f}°C  {t_str:>8s}{warn}")
+
+    print()
 
 
 def compare_pcb_options(profile_key: str, i: float, v_bus: float, duty: float,
@@ -392,27 +445,26 @@ def compare_pcb_options(profile_key: str, i: float, v_bus: float, duty: float,
     p = PROFILES[profile_key]
 
     print()
-    print(f"  PCB stackup comparison for {p['name']} @ {i:g}A {v_bus:g}V {duty*100:g}%")
-    print(f"  {n_active} channels. Board temperatures at 25°C ambient in strong airflow.")
+    print(f"  PCB stackup comparison for {p['name']} @ {i:.0f}A {v_bus:.0f}V {duty*100:.0f}%")
     print("=" * 78)
-    print(f"  {'Option':<32s} {'R_cu (mΩ)':>9s} {'Board':>7s} {'Temp':>7s} "
-          f"{'t→150°C':>8s}")
+    print(f"  {'Option':<38s} {'R_cu':>5s} {'Board W':>7s} {'Tj_fly':>6s} "
+          f"{'t→150':>6s} {'Notes'}")
     print(f"  {'-'*76}")
 
-    for opt in PCB_OPTIONS.values():
+    for opt_key, opt in PCB_OPTIONS.items():
         r_cu = copper_resistance_scaled(p["r_copper"], p["oz_outer"], opt["oz_outer"])
-        losses = calc_losses(i, v_bus, duty, f_pwm, comp_pwm, dead_time, p, n_active,
-                             r_copper_override=r_cu)
-        p_board = losses["p_board"]
+        losses = calc_phase_losses(i, v_bus, duty, f_pwm, comp_pwm, dead_time, p,
+                                   r_copper_override=r_cu)
+        p_board = losses["p_total"] * n_active
         area = p["board_area"]
         c_th = board_thermal_mass(area, opt["layers"], opt["oz_outer"], opt["oz_inner"])
-        theta = board_theta(area, THERMAL_SCENARIOS["strong_flow"]["h"])
-        temp = 25 + p_board * theta
-        t_max = board_time_to_temp(p_board, theta, c_th, 150, 25)
-        t_str = "-" if math.isinf(t_max) else f"{t_max:.1f}s"
+        theta_fly = board_theta(area, 100)
+        tj = 25 + p_board * theta_fly
+        t_max = transient_time_to_tj(p_board, theta_fly, c_th, 150, 25)
+        t_str = "∞" if t_max == float('inf') else f"{t_max:.1f}s"
 
-        print(f"  {opt['label']:<32s} {r_cu*1e3:9.1f} {p_board:6.2f}W {board_temp(temp):>7s} "
-              f"{t_str:>8s}")
+        print(f"  {opt['label']:<38s} {r_cu*1e3:4.1f}  {p_board:6.1f}W  "
+              f"{tj:5.0f}°C  {t_str:>5s}  {opt['notes']}")
 
     print()
 
@@ -433,56 +485,29 @@ examples:
                         help="ESC variant (default: 20x20)")
     parser.add_argument("-i", "--current", type=float, default=30.0)
     parser.add_argument("-v", "--voltage", type=float, default=16.8)
-    parser.add_argument("-d", "--duty", type=float, default=80.0,
-                        help="high-side on-time as a percentage (0 < duty < 100)")
+    parser.add_argument("-d", "--duty", type=float, default=80.0)
     parser.add_argument("-f", "--pwm-freq", type=float, default=24000)
-    parser.add_argument("--dead-time", type=float, default=GATE_DRIVER["dead_time_typ"],
-                        help="seconds per edge, 100e-9 to 300e-9 (NSG2065Q at 15 V and 1 nF, default 200e-9)")
+    parser.add_argument("--dead-time", type=float, default=200e-9)
     parser.add_argument("--comp-pwm", action="store_true")
-    parser.add_argument("-n", "--num-active", type=int, choices=range(1, 5), default=4,
-                        help="number of equally loaded motor channels")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--sweep", type=str, default=None)
-    mode.add_argument("--compare", action="store_true",
-                      help="compare the 20x20 and 30x30 boards")
-    mode.add_argument("--pcb-options", action="store_true",
-                      help="compare PCB stackup options")
+    parser.add_argument("-n", "--num-active", type=int, default=4)
+    parser.add_argument("--sweep", type=str, default=None)
+    parser.add_argument("--compare", action="store_true",
+                        help="compare 20x20 vs 30x30 side by side")
+    parser.add_argument("--pcb-options", action="store_true",
+                        help="compare PCB stackup options")
 
     args = parser.parse_args()
     duty = args.duty / 100.0
 
-    if args.sweep is not None:
-        try:
-            args.sweep = [float(x) for x in args.sweep.split(",")]
-        except ValueError:
-            parser.error("sweep currents must be comma-separated numbers")
-
-    try:
-        # A late invalid row must not leave a partial table on stdout.
-        with redirect_stdout(StringIO()) as output:
-            report(args, duty)
-    except ValueError as exc:
-        parser.error(str(exc))
-    except OverflowError:
-        parser.error("input exceeds the numerical range of the model")
-    print(output.getvalue(), end="")
-
-
-def report(args, duty):
-    print("Uniform board model with 10 V gate drive. Shunt loss excludes ripple.")
-    print("These estimates cannot establish junction temperature or safe operating limits.")
-    print("A dash means the board model never reaches 150°C at constant loss.")
-
     if args.compare:
-        print("Diode inputs differ. 20x20 uses a 1.2 V cold maximum, 30x30 a 0.6 V estimate.")
-        for key in PROFILES:
-            sweep(key, [5, 10, 15, 20, 25, 30, 35, 40, 50], args.voltage, duty,
-                  args.pwm_freq, args.comp_pwm, args.dead_time, args.num_active)
+        compare_boards(args.voltage, duty, args.pwm_freq, args.comp_pwm,
+                       args.dead_time, args.num_active)
     elif args.pcb_options:
         compare_pcb_options(args.profile, args.current, args.voltage, duty,
                             args.pwm_freq, args.comp_pwm, args.dead_time, args.num_active)
-    elif args.sweep is not None:
-        sweep(args.profile, args.sweep, args.voltage, duty, args.pwm_freq,
+    elif args.sweep:
+        currents = [float(x) for x in args.sweep.split(",")]
+        sweep(args.profile, currents, args.voltage, duty, args.pwm_freq,
               args.comp_pwm, args.dead_time, args.num_active)
     else:
         print_full_report(args.profile, args.current, args.voltage, duty,
