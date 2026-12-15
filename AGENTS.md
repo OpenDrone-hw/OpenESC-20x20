@@ -4,6 +4,8 @@ Open-Source 4-in-1 sensorless BLDC motor Electronic Speed Controller (ESC), 20 x
 20 mm mounting pattern (FPV Drone standard). Part of OpenDrone by Incutec
 product lineup.
 
+Incutec team agents: read `~/Incutec/AGENTS.md` (or `$INCUTEC_WORKSPACE/AGENTS.md`) first.
+
 ## Architecture
 
 Four independent channels share one power input and one connector. Per channel:
