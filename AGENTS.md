@@ -61,9 +61,11 @@ Betaflight Standard:
 | 7 | /M3 | DShot, channel 3 |
 | 8 | /M4 | DShot, channel 4 |
 
-J1 pin 4 and the solder pad marked `T` (U4 pad 6) are separate, unconnected
-pads. Extended DShot telemetry uses the motor signal lines. Each signal goes
-through 220 Ω to PB4 (pin 25) on its own MCU.
+Pin 4 is the dedicated telemetry pin in the Betaflight 8-pin standard and is
+intentionally left unconnected: telemetry rides the motor signal lines over
+bidirectional extended DShot instead. J1 pin 4 and the solder pad marked `T`
+(U4 pad 6) are separate, unconnected pads. Each motor signal goes through
+220 Ω to PB4 (pin 25) on its own MCU.
 
 ## Layout rules
 

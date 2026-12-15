@@ -38,9 +38,10 @@ standard 8-pin connector.
 **2S.** The gate drivers ([NSG2065Q](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/NSG2065Q.pdf#page=5))
 run from a 10 V buck ([LMR54406](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/LMR54406.pdf)).
 Below about 10.2 V input the buck is in dropout and the driver supply follows
-the battery: 5.9 to 8.2 V on 2S, under the driver's recommended 8 to 20 V but
-above its 4.9 V undervoltage lockout. The DOY180N03T is specified down to
-4.5 V gate drive. 2S is not validated.
+the battery, about 5.9 to 8.2 V on 2S at the 98 % typical maximum duty cycle.
+As the pack discharges it falls below the driver's recommended 8 V minimum,
+while staying above the 4.9 V maximum rising undervoltage lockout threshold. The DOY180N03T is specified down to
+4.5 V gate drive.
 
 [FC connector pinout](AGENTS.md#connectors-and-io) and [board design notes](AGENTS.md).
 
