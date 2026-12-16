@@ -69,9 +69,9 @@ bidirectional extended DShot instead. J1 pin 4 and the solder pad marked `T`
 
 ## Layout rules
 
-Bulk decoupling on +BATT and GND exists on the PCB without matching schematic
-symbols. That is a deliberate board-only bank. Do not run
-update-from-schematic without checking what it would delete.
+Bulk capacitors on +BATT and GND exist on the PCB without matching schematic
+symbols. Update-from-schematic would delete them: check what it removes before
+running it.
 
 ## Firmware
 
@@ -122,7 +122,7 @@ The [Board rules](#board-rules) at the end of this file apply, a CI-checked copy
 | Rev3.2 | 2026-08-22 | Export OpenESC-20x20-rev3.2. Matched input network at the current-sense amplifier (R91/R92 1k, C52/C54 100n 50V, C51 1u) against the high-side common-mode feedthrough. |
 | Rev3.1 | 2026-08-14 | Export `20x20_ESC_Rev3.1`. Bulk bank: 22 x 10 uF 1206 on +BATT/GND, 21 of them PCB-only (19 CL refs absent from the schematic, CL50/CL51 doubled). Board setup moved to the line standard. |
 | Rev3 | 2026-08-11 | Input clamp diodes D1-D3 removed, TVS diodes offer no protection when rail voltage is this close to the MOSFET Vds. |
-| Rev2-20x20 | 2026-06-05 | Validated build. |
+| Rev2-20x20 | 2026-06-05 | Tag `rev2`. |
 | V2 | 2026-05-04 | Export `V2`. |
 | V1 | 2026-03-18 | Export `V1`. A variant export `V1_nextpcb` preceded it on 2026-03-14. |
 | v0.3 | 2025-11-13 | Export `v0.3`. |
@@ -136,98 +136,28 @@ The [Board rules](#board-rules) at the end of this file apply, a CI-checked copy
 
 ## Board rules
 
-Shared by every OpenDrone KiCad board repository, byte for byte, and checked
-in CI against [hardware-template](https://github.com/OpenDrone-hw/hardware-template/blob/main/AGENTS.md#board-rules).
-Edit them there, never in a board.
+The same in every board repository, checked in CI. Edit only in
+[hardware-template](https://github.com/OpenDrone-hw/hardware-template/blob/main/AGENTS.md#board-rules).
 
-### Files
-
-Every board has this layout; its Repo table lists only what differs.
-
-| | |
-|---|---|
-| Designed in | KiCad 10 |
-| Status | The `status-*` topic on the repository, never written in a file |
-| Local library | `hardware/lib.kicad_sym`, `hardware/lib.pretty/`, `hardware/lib.3dshapes/`, nickname `lib` |
-| Shared library | `hardware/KiCad-Library/`, submodule of [OpenDrone-hw/KiCad-Library](https://github.com/OpenDrone-hw/KiCad-Library), nickname `OpenDrone`; 3D models and exact component datasheets resolve through the project text variable `OPENDRONE_LIB` |
-| Fab config | `hardware/fabrication-toolkit-options.json` |
-| Board setup | 6 layers, 0.09 mm clearance and track, via 0.35 on 0.20 drill |
-| License | CERN-OHL-S-2.0 |
-
-A repository holds design files only. Sourcing (suppliers, prices, quotes, RFQs, contacts) is handled by Incutec and never lives in OpenDrone repositories.
-
-### Parts and datasheets
-
-- **Per-repository part index:** the root schematic and its listed sub-sheets
-  are authoritative for what this board fits. Export the netlist with the
-  command below when a script-readable board index is needed; do not maintain
-  a second hand-written BOM.
-- **Proven shared parts:**
-  `hardware/KiCad-Library/PARTS-USED.md` is the catalogue index. Its `Boards`
-  column identifies every repository using each LCSC part; filter that column
-  for the repository name to get its proven shared-part view.
-- **Exact datasheets:**
-  `hardware/KiCad-Library/datasheet/manifest.json` maps shared symbols to the
-  committed PDFs and their SHA-256 hashes. The PDFs live in
-  `hardware/KiCad-Library/datasheet/`, and symbol links resolve there through
-  `OPENDRONE_LIB`.
-- **Local-only parts:** inspect `hardware/lib.kicad_sym`,
-  `hardware/lib.pretty/`, and `hardware/lib.3dshapes/`, then verify supplier
-  fields in the board schematic. Do not duplicate a shared part or datasheet.
-
-### Commands
-
-`<name>` is the KiCad project named in the board's Repo table.
-
-```sh
-# schematic and board checks
-kicad-cli sch erc hardware/<name>.kicad_sch
-kicad-cli pcb drc --schematic-parity --refill-zones hardware/<name>.kicad_pcb
-
-# netlist, for scripted analysis
-kicad-cli sch export netlist --format kicadsexpr -o /tmp/<name>.net hardware/<name>.kicad_sch
-```
-
-On macOS `kicad-cli` is at
-`/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli`, and `pcbnew` imports
-only under KiCad's bundled Python, `KPY`:
-`/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3`.
-Reusable scripts for renders, STEP export and packaging art come from Incutec
-hardware tooling. The OpenDrone release standard is
-[RELEASES.md](https://github.com/OpenDrone-hw/.github/blob/main/RELEASES.md).
-Board-specific scripts, where a board has any, live in `hardware/tools/`.
-
-### Rules
-
-- **Never text-edit** `.kicad_sch`, `.kicad_pcb` or `.kicad_dru`. Use KiCad, or
-  kicad-skip / the pcbnew API for scripted changes. `.kicad_pro` is JSON and may
-  be edited directly for metadata.
-  kicad-skip cannot round-trip KiCad 10 schematics: use a full S-expression
+- **Never text-edit** `.kicad_sch`, `.kicad_pcb` or `.kicad_dru`. Use KiCad or
+  the pcbnew API. kicad-skip loses KiCad 10 content: use a full S-expression
   parser, `kicad-cli sch upgrade --force`, then an ERC and netlist diff.
-- **Metadata yes, connections no.** An agent may write BOM and documentation
-  fields (MPN, Manufacturer, LCSC, Cost, Datasheet, text variables). An agent
-  may not change nets, wiring, routing, placement, footprint assignment, or any
-  value that changes the circuit.
-- **Close KiCad before any write to a KiCad file.** KiCad caches library tables
-  at process start and overwrites files on save.
-- **Reuse before you draw.** Check the `OpenDrone` library and its
-  `PARTS-USED.md` first. If the part is there we have already sourced,
-  footprinted and shipped it, and its symbol links to the exact committed
-  datasheet: place it from `OpenDrone`. Draw a new part into `lib` only when
-  the catalogue has nothing that fits, imported with
-  `easyeda2kicad` from its LCSC number. Pulling a newer catalogue is a
-  deliberate, reviewed commit: `git submodule update --remote
-  hardware/KiCad-Library`, then DRC.
-- **One person holds a board layout at a time.** KiCad files do not merge. Say
-  on Discord that you are taking it. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- **Run ERC and DRC before every pull request.** Existing approved findings
-  may remain; a new type or increased count must be reviewed before merge.
-  The commands are under Commands.
+- **Close KiCad** before a script writes: it overwrites files on save.
+- **Agents edit metadata only** (part numbers, datasheet links, text
+  variables). Nets, values, footprints, placement and routing change only when
+  the layout owner asks.
+- **One person holds a layout at a time.** KiCad files do not merge: claim it
+  on Discord first.
+- **Run ERC and DRC** before every pull request, DRC with
+  `--schematic-parity --refill-zones`. A new finding type or a higher count
+  needs review before merge.
+- **Project-local libraries only.** Place parts from `hardware/KiCad-Library`
+  first (`PARTS-USED.md`), else import into `hardware/lib` with
+  `easyeda2kicad`. A library update is its own reviewed commit, then DRC.
+- **No suppliers, prices or quotes** in a repository.
 
-### By task
-
-- Check the design: run the ERC and DRC commands in Commands before every pull request.
-- Add a part: place it from the `OpenDrone` library if `hardware/KiCad-Library/PARTS-USED.md` lists it; otherwise import it into `lib` with `$KPY <hardware-tooling>/hardware/kicad/import_part.py` (read `--help` first), KiCad closed.
-- Render the board for the README: `$KPY <hardware-tooling>/hardware/kicad/render_board.py hardware/<name>.kicad_pcb --outdir images`, KiCad closed.
-- Analyse the netlist: export it with the netlist command in Commands, then read it with a script; never hand-write a second BOM.
-- Update the shared library: `git submodule update --remote hardware/KiCad-Library`, run DRC, commit as its own reviewed change.
+On macOS `kicad-cli` is in `/Applications/KiCad/KiCad.app/Contents/MacOS/` and
+`KPY`, KiCad's Python, is
+`/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3`.
+`<hardware-tooling>` is a checkout of Incutec hardware tooling.
+Full guide: [CONTRIBUTING](https://github.com/OpenDrone-hw/.github/blob/main/CONTRIBUTING.md).
