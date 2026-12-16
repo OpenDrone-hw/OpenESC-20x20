@@ -50,9 +50,7 @@ while staying above the 4.9 V maximum rising undervoltage lockout threshold. The
 | | |
 |---|---|
 | Firmware | [AM32](https://github.com/am32-firmware/AM32) |
-| Supplied version | 2.21, see [opendrone.be/flash](https://opendrone.be/flash) |
-| Upstream target | `OPENESC_20_F421`, in AM32 releases from 2.22 |
-| Bootloader | F421 PB4 ([AM32-bootloader](https://github.com/am32-firmware/AM32-bootloader/releases)) |
+| Version it ships with, the file that belongs on it, bootloader | [opendrone.be/guides/flash](https://opendrone.be/guides/flash) |
 | Settings | [am32.ca](https://am32.ca) |
 
 Boards ship flashed. Before the first flight:
