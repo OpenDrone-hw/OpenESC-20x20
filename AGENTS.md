@@ -75,8 +75,8 @@ running it.
 
 ## Firmware
 
-[AM32](https://github.com/am32-firmware/AM32), target `OPENESC_20_F421`. The AM32
-bootloader (F421 PB4) is loaded first with an ST-LINK, then the firmware;
+[AM32](https://github.com/am32-firmware/AM32); which build ships: [opendrone.be/guides/flash](https://opendrone.be/guides/flash). The AM32
+bootloader is loaded first with an ST-LINK, then the firmware;
 `hardware/flash_openesc20.sh` does both on the pogo-pin jig. It downloads the
 pinned upstream release hex files named in its header (set `AM32_UNLOCKER_DIR`
 first). Configuration is in-browser at [am32.ca](https://am32.ca).
