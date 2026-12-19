@@ -24,16 +24,15 @@ standard 8-pin connector.
 | Firmware | AM32 |
 | ESC protocol | DShot, bidirectional |
 | Telemetry | Extended DShot |
-| Input | 2-6S LiPo (6.0-25.2 V), see the 2S note |
-| Bulk capacitor | Required: solder the included 470 µF 35 V low-ESR capacitor across the battery pads, with short leads |
+| Input | 2-6S LiPo (6.0-25.2 V) |
 | BEC | None |
 | MCU | One per motor |
 | MOSFETs | 6 per motor |
-| Current sense | 20 mV/A nominal, all four channels combined |
+| Current sense | On-board, 165 A |
 | FC connector | JST-SH 8-pin |
 | Mounting | 20 x 20 mm, 3.0 mm holes |
 | Dimensions | 31.2 x 33.0 mm |
-| PCB | 6 layers, 1.6 mm nominal, 2 oz outer and 1 oz inner copper |
+| PCB | 6-layer, 1.6 mm, 2 oz copper |
 
 **2S.** The gate drivers ([NSG2065Q](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/NSG2065Q.pdf#page=5))
 run from a 10 V buck ([LMR54406](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/LMR54406.pdf)).
@@ -55,18 +54,14 @@ while staying above the 4.9 V maximum rising undervoltage lockout threshold. The
 
 Boards ship flashed. Before the first flight:
 
-1. Solder the included low-ESR capacitor across the battery pads.
+1. Solder the included 470 uF 35 V low-ESR capacitor across the battery pads, with short leads. It is required.
 2. Power up the first time through a smoke stopper or a current-limited supply. With no throttle signal the ESC beeps every few seconds and draws almost nothing. If it draws more than about 0.5 A at idle, unplug at once.
 3. Props off: check each motor's direction in Betaflight or am32.ca before fitting props.
 
-## In the line
-
-What pairs with what, and what is available:
-[opendrone.be](https://opendrone.be).
-
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). What pairs with what, and what is
+available: [opendrone.be](https://opendrone.be).
 
 ## License
 
