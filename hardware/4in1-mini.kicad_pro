@@ -713,7 +713,9 @@
     "DOC_RATING": "2S-6S input; 40 A per channel; 165 A current-sense full-scale",
     "DOC_TAGLINE": "AM32 4-in-1 BLDC ESC, 4x independent AT32F421 channels, DShot",
     "DOC_VARIANT": "20×20",
-    "OPENDRONE_LIB": "${KIPRJMOD}/KiCad-Library"
+    "OPENDRONE_LIB": "${KIPRJMOD}/KiCad-Library",
+    "REV": "rev3.4",
+    "REV_DATE": "20/12/2026"
   },
   "tuning_profiles": {
     "meta": {
