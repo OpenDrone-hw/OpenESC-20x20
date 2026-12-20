@@ -6063,7 +6063,7 @@
 		)
 		(uuid "38f13837-931d-4c44-8dbd-e191f65404e3")
 	)
-	(text "4 to 45V, can handle 50V spikes.\n1.1Mhz, 0.6A (plenty for gate driving)\n\n"
+	(text "4-36V recommended input, 45V abs. max\n(LMR54406 datasheet 6.1, 6.3).\n1.1Mhz, 0.6A (plenty for gate driving)\n"
 		(exclude_from_sim no)
 		(at 43.815 111.125 0)
 		(effects
@@ -6098,16 +6098,6 @@
 		)
 		(uuid "af58b165-f423-49d6-84d5-8f6a38a9269d")
 	)
-	(text "SMFJ24A means there will be some leakage at fully charged 6S (25.2V)\nbut voltage clamping gets improved too, will monitor this tradeoff"
-		(exclude_from_sim no)
-		(at 162.56 93.98 0)
-		(effects
-			(font
-				(size 1.778 1.778)
-			)
-		)
-		(uuid "c31e546e-9cae-4afd-904d-a9e29063cdf2")
-	)
 	(text "Overview of OpenESC"
 		(exclude_from_sim no)
 		(at 323.85 276.86 0)
@@ -6121,7 +6111,7 @@
 		)
 		(uuid "d9717caa-0e7c-426c-ab59-5b3c5ff67c0f")
 	)
-	(text "Total array of 20 decoupling caps\nAt 25V DC Bias, only 1.5uF - 2uF derated per cap, so 30 - 40uF but very low ESR"
+	(text "Total array of 22 decoupling caps\nAt 25V DC Bias, only 1.5uF - 2uF derated per cap, so 33 - 44uF but very low ESR"
 		(exclude_from_sim no)
 		(at 100.584 49.784 0)
 		(effects
