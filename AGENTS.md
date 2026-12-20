@@ -67,9 +67,9 @@ bidirectional extended DShot instead. J1 pin 4 and the solder pad marked `T`
 
 ## Layout rules
 
-Bulk capacitors on +BATT and GND exist on the PCB without matching schematic
-symbols. Update-from-schematic would delete them: check what it removes before
-running it.
+The 22 bulk capacitors CL32-CL55 (CL52 and CL53 unused) sit on +BATT and GND
+in the root schematic, one symbol per footprint, so Update PCB from Schematic
+keeps them.
 
 ## Firmware
 
@@ -87,7 +87,7 @@ Works with Betaflight and any other DShot-capable flight controller.
 | Maintainer | @Just4Stan (Discord: juststan_) |
 | KiCad project | `hardware/4in1-mini.kicad_pro` |
 | Root schematic | `hardware/4in1-mini.kicad_sch` (power, current sense, connector) plus `hardware/ESC.kicad_sch`, one channel instantiated 4x |
-| Board | `hardware/4in1-mini.kicad_pcb`, 6 layers, 1.6 mm nominal (1.69 mm in KiCad), 2 oz outer copper, 1 oz inner copper. |
+| Board | `hardware/4in1-mini.kicad_pcb`, 6 layers, 1.6 mm, 2 oz outer copper, 1 oz inner copper. |
 | Fixtures | [OpenDrone-Fixtures](https://github.com/OpenDrone-hw/OpenDrone-Fixtures): `OpenESC-20x20-QC/` press-contact QC fixture, `OpenESC-20x20-Flashing/` ST-LINK pogo-pin jig used by the flash script |
 | Local library | `hardware/components.kicad_sym`, `hardware/4in1ESC.pretty/`, `hardware/4in1ESC.3dshapes/`. Frozen pre-consolidation libraries: use them, do not add new parts to them. They also hold `C_0402_WIDE` (the board's 0402 footprint for the 50 V 100 nF caps) and byte-identical copies of the KiCad 3D models the board uses that `KiCad-Library` does not carry, so no footprint or model resolves to KiCad's machine-global libraries |
 | Design rules | `hardware/4in1-mini.kicad_dru` |
