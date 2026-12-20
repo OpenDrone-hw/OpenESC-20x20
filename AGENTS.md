@@ -115,7 +115,7 @@ The [OpenDrone board rules](https://github.com/OpenDrone-hw/.github/blob/main/CO
 
 | Rev | Date | Change |
 |---|---|---|
-| Rev3.4 | 2026-12-20 | Export `OpenESC-20x20-rev3.4`. New outline, 33.2 x 33.8 mm, with larger edge solder pads (edge solder pads 1.0 mm from the nearest component); two 1.0 mm plated capacitor-lead holes 0.5 mm from the edge; 1.6 mm stackup, 2 oz outer, 1 oz inner copper; footprint silkscreen removed; bulk capacitors in the schematic and the BOM. Gate driver stays NSG2065Q. |
+| Rev3.4 | 2026-12-20 | Export `OpenESC-20x20-rev3.4`. New outline, 33.2 x 33.8 mm, with larger edge solder pads (motor and battery solder pads at least 1.0 mm from the nearest component body; the signal pad row is not, about 0.2 mm from Q8 and Q20); two 1.0 mm plated capacitor-lead holes 0.5 mm from the edge; 1.6 mm stackup, 2 oz outer, 1 oz inner copper; footprint silkscreen removed; bulk capacitors in the schematic and the BOM. Gate driver stays NSG2065Q. |
 | [Rev3.3.1](https://github.com/OpenDrone-hw/OpenESC-20x20/releases/tag/rev3.3.1) | 2026-10-02 | Source only. CCTC TCC1206X7R475K500HT bulk capacitors. The PDF and STEP downloads belong to Rev3.3. |
 | Rev3.3 | 2026-08-25 | Export OpenESC-20x20-rev3.3. Silkscreen brand: incutec. |
 | Rev3.2 | 2026-08-22 | Export OpenESC-20x20-rev3.2. Matched input network at the current-sense amplifier (R91/R92 1k, C52/C54 100n 50V, C51 1u) against the high-side common-mode feedthrough. |
@@ -123,7 +123,7 @@ The [OpenDrone board rules](https://github.com/OpenDrone-hw/.github/blob/main/CO
 | Rev3 | 2026-08-11 | Input clamp diodes D1-D3 removed, TVS diodes offer no protection when rail voltage is this close to the MOSFET Vds. |
 | Rev2-20x20 | 2026-06-05 | Tag `rev2`. |
 | V2 | 2026-05-04 | Export `V2`. |
-| V1 | 2026-03-18 | Export `V1`. A variant export `V1_nextpcb` preceded it on 2026-03-14. |
+| V1 | 2026-03-18 | Export `V1`. A variant export preceded it on 2026-03-14. |
 | v0.3 | 2025-11-13 | Export `v0.3`. |
 | v0.2 | 2025-11-13 | Export `v0.2`. |
 | v0.1 | 2025-11-10 | First production export. |
