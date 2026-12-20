@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(general
-		(thickness 1.69)
+		(thickness 1.6)
 		(legacy_teardrops no)
 	)
 	(paper "A4")
@@ -67,7 +67,7 @@
 			)
 			(layer "dielectric 2"
 				(type "core")
-				(thickness 0.545)
+				(thickness 0.5)
 				(material "FR4")
 				(epsilon_r 4.5)
 				(loss_tangent 0.02)
@@ -89,7 +89,7 @@
 			)
 			(layer "dielectric 4"
 				(type "core")
-				(thickness 0.545)
+				(thickness 0.5)
 				(material "FR4")
 				(epsilon_r 4.5)
 				(loss_tangent 0.02)
