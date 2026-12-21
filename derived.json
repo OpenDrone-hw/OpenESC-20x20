@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "design": [
+    "hardware/4in1-mini.kicad_pcb",
+    ":(glob)hardware/*.kicad_sch",
+    "hardware/4in1-mini.kicad_pro"
+  ],
+  "outputs": [
+    {
+      "name": "readme-renders",
+      "files": [
+        "images/front.png",
+        "images/back.png"
+      ],
+      "sources": [
+        "hardware/4in1-mini.kicad_pcb",
+        "hardware/4in1ESC.3dshapes",
+        "hardware/KiCad-Library"
+      ],
+      "command": "$KPY $TOOLING/hardware/kicad/render_board.py hardware/4in1-mini.kicad_pcb --top images/front.png --bottom images/back.png"
+    },
+    {
+      "name": "release",
+      "tag": "rev*",
+      "sources": [
+        "hardware/4in1-mini.kicad_pcb",
+        ":(glob)hardware/*.kicad_sch",
+        "hardware/4in1-mini.kicad_pro",
+        "hardware/4in1ESC.3dshapes",
+        "hardware/KiCad-Library"
+      ],
+      "command": "python3 $TOOLING/hardware/release/kicad_release.py hardware/4in1-mini.kicad_pcb --approved-violations ../../_org-github/engineering/approved-violations.json --approval-key OpenESC-20x20/hardware/4in1-mini"
+    },
+    {
+      "name": "web-board-art",
+      "repo": "../../web",
+      "files": [
+        "public/boards/openesc/board.svg",
+        "public/boards/openesc/front.png",
+        "public/boards/openesc/back.png",
+        "public/boards/openesc/components.json"
+      ],
+      "stamp": "public/boards/openesc/SOURCE.json",
+      "sources": [
+        "hardware/4in1-mini.kicad_pcb",
+        "hardware/4in1ESC.3dshapes",
+        "hardware/KiCad-Library"
+      ],
+      "command": "node scripts/export-board-art.mjs $BOARD/hardware/4in1-mini.kicad_pcb openesc"
+    },
+    {
+      "name": "web-3d",
+      "repo": "../../web",
+      "files": [
+        "public/models/od3/board-OpenESC-20x20-4in1-mini.glb"
+      ],
+      "sources": [
+        "hardware/4in1-mini.kicad_pcb",
+        "hardware/4in1ESC.3dshapes",
+        "hardware/KiCad-Library"
+      ],
+      "manual": "docs/hero-studio.md in the web repository (board STEP through the Onshape assembly)"
+    }
+  ]
+}
