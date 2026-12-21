@@ -12,13 +12,12 @@
         "images/front.png",
         "images/back.png"
       ],
-      "stamp": "images/SOURCE.json",
       "sources": [
         "hardware/4in1-mini.kicad_pcb",
         "hardware/4in1ESC.3dshapes",
         "hardware/KiCad-Library"
       ],
-      "command": "$KPY $TOOLING/hardware/kicad/render_board.py hardware/4in1-mini.kicad_pcb --outdir images"
+      "command": "$KPY $TOOLING/hardware/kicad/render_board.py hardware/4in1-mini.kicad_pcb --top images/front.png --bottom images/back.png"
     },
     {
       "name": "release",
