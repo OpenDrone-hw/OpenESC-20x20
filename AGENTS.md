@@ -124,7 +124,7 @@ The [OpenDrone board rules](https://github.com/OpenDrone-hw/.github/blob/main/CO
 | Rev | Date | Change |
 |---|---|---|
 | Rev3.4 | 2026-12-20 | Export `OpenESC-20x20-rev3.4`. New outline, 33.2 x 33.8 mm, with larger edge solder pads (motor and battery solder pads at least 1.0 mm from the nearest component body; the signal pad row is not, about 0.2 mm from Q8 and Q20); two 1.0 mm plated capacitor-lead holes 0.5 mm from the edge; 1.6 mm stackup, 2 oz outer, 1 oz inner copper; footprint silkscreen removed; bulk capacitors in the schematic and the BOM. Gate driver stays NSG2065Q. |
-| [Rev3.3.1](https://github.com/OpenDrone-hw/OpenESC-20x20/releases/tag/rev3.3.1) | 2026-10-02 | Source only. CCTC TCC1206X7R475K500HT bulk capacitors. The PDF and STEP downloads belong to Rev3.3. |
+| [Rev3.3.1](https://github.com/OpenDrone-hw/OpenESC-20x20/releases/tag/rev3.3.1) | 2026-10-02 | CCTC TCC1206X7R475K500HT bulk capacitors. Schematic PDF and STEP downloads on the release. |
 | Rev3.3 | 2026-08-25 | Export OpenESC-20x20-rev3.3. Silkscreen brand: incutec. |
 | Rev3.2 | 2026-08-22 | Export OpenESC-20x20-rev3.2. Matched input network at the current-sense amplifier (R91/R92 1k, C52/C54 100n 50V, C51 1u) against the high-side common-mode feedthrough. |
 | Rev3.1 | 2026-08-14 | Export `20x20_ESC_Rev3.1`. Bulk bank: 22 x 10 uF 1206 on +BATT/GND, 21 of them PCB-only (19 CL refs absent from the schematic, CL50/CL51 doubled). Board setup moved to the line standard. |
@@ -139,4 +139,4 @@ The [OpenDrone board rules](https://github.com/OpenDrone-hw/.github/blob/main/CO
 ## By task
 
 - Render the board for the README: `$KPY <hardware-tooling>/hardware/kicad/render_board.py hardware/4in1-mini.kicad_pcb --outdir images`, KiCad closed.
-- Estimate MOSFET losses and temperature (AM32 6-step, complementary PWM): `python3 hardware/tools/esc_thermal.py -p 20x20 -i 30 -v 16.8 -d 80 --comp-pwm` (`--help` for sweeps and the 30x30 profile). The 20x20 profile uses the DOY180N03T datasheet values, the 15R gate resistors and the 2 oz / 1 oz, 900 mm2 board. It is a model, not a measurement: at 30 A per phase, 4S, 80 % it gives 24.7 W on the board, about 162 C in strong prop wash and 44 s from 25 C to 150 C.
+- Estimate MOSFET losses and temperature (AM32 6-step, complementary PWM): `python3 hardware/tools/esc_thermal.py -p 20x20 -i 30 -v 16.8 -d 80 --comp-pwm` (`--help` for sweeps and the 30x30 profile). The 20x20 profile uses the DOY180N03T datasheet values, the 15R gate resistors and the 2 oz / 1 oz, 950 mm2 rev3.4 board outline. It is a model, not a measurement: at 30 A per phase, 4S, 80 % it gives 24.7 W on the board, about 155 C in strong prop wash and 60 s from 25 C to 150 C.

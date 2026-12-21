@@ -6,8 +6,9 @@ Models AM32 trapezoidal 6-step commutation with steady-state and transient therm
 
 MOSFET profiles:
   20x20: DOY180N03T (Doingter V1.0, hardware/KiCad-Library/datasheet/DOY180N03T.pdf),
-         Q1-Q24, Rg=15R (R1, R2, ...), 6L 2 oz outer / 1 oz inner, 900 mm2 outline.
-  30x30: SP40N01GHNK (Siliup Ver-1.1), Rg=8Ω. Matches the OpenESC-30x30 board.
+         Q1-Q24, Rg=15R (R1, R2, ...), 6L 2 oz outer / 1 oz inner, 950 mm2 outline (rev3.4).
+  30x30: SP40N01GHNK (Siliup Ver-1.1), Rg=8Ω, 6L 2 oz outer / 1 oz inner, 1753 mm2 outline
+         (OpenESC-30x30 rev3.4).
   Gate driver for both: NSG2065Q (NSIC V1.0).
 """
 
@@ -46,7 +47,7 @@ PROFILES = {
         "tj_max":       150.0,      # C  (p1)
         # Board (hardware/4in1-mini.kicad_pcb)
         "board_mm":     20,         # mm mounting pattern
-        "board_area":   900.0,      # mm2 board outline polygon (31.3 x 33.1 mm bounding box)
+        "board_area":   950.0,      # mm2 rev3.4 board outline polygon (33.2 x 33.8 mm)
         "r_copper":     1.6e-3,     # Ohm per phase: the earlier 3.2 mOhm estimate for 1 oz / 0.5 oz,
                                     # halved for 2 oz / 1 oz; an estimate, not measured
         "r_shunt":      0.2e-3,     # Ohm Rsense2
@@ -80,12 +81,12 @@ PROFILES = {
         "tj_max":       150.0,      # °C
         # Board
         "board_mm":     30,         # mm mounting pattern
-        "board_area":   1770.0,     # mm² actual PCB (~42×43mm, from Edge.Cuts)
+        "board_area":   1753.0,     # mm2 rev3.4 board outline polygon (44.4 x 44.9 mm)
         "r_copper":     2.0e-3,     # Ω per phase (wider traces, more area)
         "r_shunt":      0.2e-3,     # Ω
         "layers":       6,
-        "oz_outer":     1,
-        "oz_inner":     0.5,
+        "oz_outer":     2,          # oz copper (rev3.4 stackup)
+        "oz_inner":     1,
     },
 }
 
