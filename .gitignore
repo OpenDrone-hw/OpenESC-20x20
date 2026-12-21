@@ -85,4 +85,3 @@ stencil_out/
 # Fixture STEPs regenerate via export_step.py; sets ship as release assets
 20x20-ESC-QC/*.step
 20x20-ESC-Flashing/*.step
-hardware/production/firmware-cache/

@@ -73,12 +73,20 @@ keeps them.
 
 ## Firmware
 
-[AM32](https://github.com/am32-firmware/AM32); which build ships: [opendrone.be/guides/flash](https://opendrone.be/guides/flash). The AM32
-bootloader is loaded first with an ST-LINK, then the firmware;
-`hardware/flash_openesc20.sh` does both on the pogo-pin jig. It downloads the
-pinned upstream release hex files named in its header (set `AM32_UNLOCKER_DIR`
-first). Configuration is in-browser at [am32.ca](https://am32.ca).
-Works with Betaflight and any other DShot-capable flight controller.
+AM32 2.21 from the [OpenDrone AM32 fork](https://github.com/OpenDrone-hw/AM32/tree/feat/openesc-20-target),
+target `OPENESC_20_F421`, on bootloader F421 PB4 V17 with the AM32 EEPROM v4
+defaults. OpenESC-30x30 ships the same image. The shipped build and the update
+advice: [opendrone.be/guides/flash](https://opendrone.be/guides/flash)
+(machine-readable: [/api/firmware.json](https://opendrone.be/api/firmware.json)).
+Upstream AM32 has the `OPENESC_20_F421` target from 2.22 on; never flash a
+generic AT32 target.
+
+`hardware/flash_openesc20.sh` flashes the bootloader, firmware and EEPROM
+defaults on the pogo-pin jig with an ST-LINK. Set `AM32_UNLOCKER_DIR` and
+`AM32_IMAGE_DIR` (the three `.bin` files named in its header, checked against
+their SHA-256 before flashing). Configuration is in-browser at
+[am32.ca](https://am32.ca). Works with Betaflight and any other DShot-capable
+flight controller.
 
 ## Repo
 
