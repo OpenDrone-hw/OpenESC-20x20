@@ -12,6 +12,7 @@
         "images/front.png",
         "images/back.png"
       ],
+      "stamp": "images/SOURCE.json",
       "sources": [
         "hardware/4in1-mini.kicad_pcb",
         "hardware/4in1ESC.3dshapes",
