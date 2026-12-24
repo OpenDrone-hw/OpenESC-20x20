@@ -32,6 +32,7 @@ standard 8-pin connector.
 | FC connector | JST-SH 8-pin |
 | Mounting | 20 x 20 mm, 3.0 mm holes |
 | Dimensions | 33.2 x 33.8 mm |
+| Dimensions, rev3.3 | 31.2 x 33.0 mm |
 | PCB | 6-layer, 1.6 mm, 2 oz copper |
 
 **2S.** The gate drivers ([NSG2065Q](https://github.com/OpenDrone-hw/KiCad-Library/blob/a0173b7d0da858393d75821ce3bcb744eac48778/datasheet/NSG2065Q.pdf#page=5))
@@ -42,7 +43,7 @@ As the pack discharges it falls below the driver's recommended 8 V minimum,
 while staying above the 4.9 V maximum rising undervoltage lockout threshold. The DOY180N03T is specified down to
 4.5 V gate drive.
 
-[FC connector pinout](AGENTS.md#connectors-and-io) and [board design notes](AGENTS.md).
+The FC cable goes pin 1 to pin 1 on an OpenFC. [FC connector pinout](AGENTS.md#connectors-and-io) and [board design notes](AGENTS.md).
 
 ## Firmware and first power-up
 
