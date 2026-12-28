@@ -57,7 +57,7 @@ The FC cable goes pin 1 to pin 1 on an OpenFC. [FC connector pinout](AGENTS.md#c
 Boards ship flashed. Before the first flight:
 
 1. Solder the included 470 uF 35 V low-ESR capacitor across the battery pads, with short leads. It is required.
-2. Power up the first time through a smoke stopper or a current-limited supply. With no throttle signal the ESC beeps every few seconds and draws almost nothing. If it draws more than about 0.5 A at idle, unplug at once.
+2. Power up the first time through a smoke stopper or a current-limited supply. With no throttle signal the ESC beeps every few seconds and draws almost nothing. If it draws clearly more, unplug at once.
 3. Props off: check each motor's direction in Betaflight or am32.ca before fitting props.
 
 ## Contributing
