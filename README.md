@@ -51,13 +51,13 @@ The FC cable goes pin 1 to pin 1 on an OpenFC. [FC connector pinout](AGENTS.md#c
 | | |
 |---|---|
 | Firmware | [AM32](https://github.com/am32-firmware/AM32), built from the [OpenDrone AM32 fork](https://github.com/OpenDrone-hw/AM32/tree/feat/openesc-20-target) |
-| Version it ships with, the file that belongs on it, bootloader | [opendrone.be/guides/flash](https://opendrone.be/guides/flash) |
+| Version it ships with, the file that belongs on it, bootloader | [opendrone.be/api/firmware.json](https://opendrone.be/api/firmware.json) |
 | Settings | [am32.ca](https://am32.ca) |
 
 Boards ship flashed. Before the first flight:
 
 1. Solder the included 470 uF 35 V low-ESR capacitor across the battery pads, with short leads. It is required.
-2. Power up the first time through a smoke stopper or a current-limited supply. With no throttle signal the ESC beeps every few seconds and draws almost nothing. If it draws more than about 0.5 A at idle, unplug at once.
+2. Power up the first time through a smoke stopper or a current-limited supply. With no throttle signal the ESC beeps every few seconds and draws almost nothing. If it draws clearly more, unplug at once.
 3. Props off: check each motor's direction in Betaflight or am32.ca before fitting props.
 
 ## Contributing
