@@ -51,7 +51,7 @@ The FC cable goes pin 1 to pin 1 on an OpenFC. [FC connector pinout](AGENTS.md#c
 | | |
 |---|---|
 | Firmware | [AM32](https://github.com/am32-firmware/AM32), built from the [OpenDrone AM32 fork](https://github.com/OpenDrone-hw/AM32/tree/feat/openesc-20-target) |
-| Version it ships with, the file that belongs on it, bootloader | [opendrone.be/guides/flash](https://opendrone.be/guides/flash) |
+| Version it ships with, the file that belongs on it, bootloader | [opendrone.be/api/firmware.json](https://opendrone.be/api/firmware.json) |
 | Settings | [am32.ca](https://am32.ca) |
 
 Boards ship flashed. Before the first flight:
