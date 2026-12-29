@@ -73,9 +73,10 @@ keeps them.
 
 ## Firmware
 
-AM32. The version it ships with, the bootloader and the file for an update:
-[opendrone.be/api/firmware.json](https://opendrone.be/api/firmware.json). Never flash a
-generic AT32 target.
+AM32. The version it ships with, the newest version tested, the bootloader and
+how to update: [README](README.md#firmware-and-first-power-up), the one place.
+opendrone.be reads that table (`npm run sync:specs` in OpenDrone-Web), so keep
+its row names. Never flash a generic AT32 target.
 
 `hardware/flash_openesc20.sh` flashes the bootloader, firmware and EEPROM
 defaults on the pogo-pin jig with an ST-LINK. Set `AM32_UNLOCKER_DIR` and

@@ -50,9 +50,19 @@ The FC cable goes pin 1 to pin 1 on an OpenFC. [FC connector pinout](AGENTS.md#c
 
 | | |
 |---|---|
-| Firmware | [AM32](https://github.com/am32-firmware/AM32), built from the [OpenDrone AM32 fork](https://github.com/OpenDrone-hw/AM32/tree/feat/openesc-20-target) |
-| Version it ships with, the file that belongs on it, bootloader | [opendrone.be/api/firmware.json](https://opendrone.be/api/firmware.json) |
-| Settings | [am32.ca](https://am32.ca) |
+| Firmware | [AM32](https://github.com/am32-firmware/AM32) |
+| Ships with | 2.21 |
+| Newest tested | 2.21 |
+| Official release | [2.22](https://github.com/am32-firmware/AM32/releases/tag/v2.22) or newer |
+| Name on am32.ca | `OPENESC_20_F421` |
+| Bootloader | F421 PB4 V17 |
+| Source of 2.21 | [OpenDrone AM32 fork](https://github.com/OpenDrone-hw/AM32/tree/feat/openesc-20-target) |
+| Settings and updates | [am32.ca](https://am32.ca) |
+
+You don't have to update to fly. To update, connect and read the ESC [like this](https://opendrone.be/guides/openesc),
+click **Flash firmware**, pick the newest release and click **Start flash**.
+am32.ca picks the file with the name the ESC reports. Leave "Ignore current mcu
+layout" off.
 
 The ESC ships flashed. Before the first flight:
 
