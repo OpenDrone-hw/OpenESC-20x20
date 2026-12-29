@@ -29,7 +29,7 @@ standard 8-pin connector.
 | BEC | None |
 | MCU | One per motor |
 | MOSFETs | 6 per motor |
-| Current sense | On-board, 165 A |
+| Current sense | Built-in, 165 A |
 | FC connector | JST-SH 8-pin |
 | Mounting | 20 x 20 mm, 3.0 mm holes |
 | Dimensions | 33.2 x 33.8 mm |
@@ -44,17 +44,27 @@ As the pack discharges it falls below the driver's recommended 8 V minimum,
 while staying above the 4.9 V maximum rising undervoltage lockout threshold. The DOY180N03T is specified down to
 4.5 V gate drive.
 
-The FC cable goes pin 1 to pin 1 on an OpenFC. [FC connector pinout](AGENTS.md#connectors-and-io) and [board design notes](AGENTS.md).
+The FC cable goes pin 1 to pin 1 on an OpenFC. [FC connector pinout](AGENTS.md#connectors-and-io) and [design notes](AGENTS.md).
 
 ## Firmware and first power-up
 
 | | |
 |---|---|
-| Firmware | [AM32](https://github.com/am32-firmware/AM32), built from the [OpenDrone AM32 fork](https://github.com/OpenDrone-hw/AM32/tree/feat/openesc-20-target) |
-| Version it ships with, the file that belongs on it, bootloader | [opendrone.be/api/firmware.json](https://opendrone.be/api/firmware.json) |
-| Settings | [am32.ca](https://am32.ca) |
+| Firmware | [AM32](https://github.com/am32-firmware/AM32) |
+| Ships with | 2.21 |
+| Newest tested | 2.21 |
+| Official release | [2.22](https://github.com/am32-firmware/AM32/releases/tag/v2.22) or newer |
+| Name on am32.ca | `OPENESC_20_F421` |
+| Bootloader | F421 PB4 V17 |
+| Source of 2.21 | [OpenDrone AM32 fork](https://github.com/OpenDrone-hw/AM32/tree/feat/openesc-20-target) |
+| Settings and updates | [am32.ca](https://am32.ca) |
 
-Boards ship flashed. Before the first flight:
+You don't have to update to fly. To update, connect and read the ESC [like this](https://opendrone.be/guides/openesc),
+click **Flash firmware**, pick the newest release and click **Start flash**.
+am32.ca picks the file with the name the ESC reports. Leave "Ignore current mcu
+layout" off.
+
+The ESC ships flashed. Before the first flight:
 
 1. Solder the included 470 uF 35 V low-ESR capacitor across the battery pads, with short leads. It is required.
 2. Power up the first time through a smoke stopper or a current-limited supply. With no throttle signal the ESC beeps every few seconds and draws almost nothing. If it draws clearly more, unplug at once.
